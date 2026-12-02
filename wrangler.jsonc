@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the existing Worker that owns the c45p4r.dev custom domain.
+  "name": "c45p4r-dev",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  // Root domain only. /learning-hub* and /trip-ahead* are Workers Routes owned by
+  // the learning-hub and trip-ahead-website Workers, and routes win over this domain.
+  "routes": [{ "pattern": "c45p4r.dev", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

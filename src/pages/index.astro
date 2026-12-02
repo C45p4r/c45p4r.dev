@@ -1,0 +1,20 @@
+---
+// Placeholder only — the real design comes from our Figma work.
+// Reads the "Site settings" singleton that Keystatic edits, at build time.
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const site = (await getEntry('site', 'index'))?.data;
+---
+<Base>
+  <main>
+    <h1>{site?.headline ?? 'c45p4r.dev'}</h1>
+    <p>{site?.tagline}</p>
+  </main>
+</Base>
+
+<style>
+  main { text-align: center; padding: 2rem; }
+  h1 { font-size: clamp(2.5rem, 8vw, 6rem); letter-spacing: -0.04em; margin: 0; font-weight: 600; }
+  p { opacity: 0.6; margin: 0.5rem 0 0; }
+</style>
