@@ -9,6 +9,8 @@ import keystatic from '@keystatic/astro';
 // Only Keystatic's /keystatic and /api/keystatic routes run on demand on the Worker.
 export default defineConfig({
   site: 'https://c45p4r.dev',
-  adapter: cloudflare(),
+  // No sessions or Cloudflare Images for now, so no KV / Images bindings get provisioned.
+  session: false,
+  adapter: cloudflare({ imageService: 'passthrough' }),
   integrations: [react(), markdoc(), keystatic()],
 });

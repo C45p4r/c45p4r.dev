@@ -3,7 +3,7 @@
   // Must match the existing Worker that owns the c45p4r.dev custom domain.
   "name": "c45p4r-dev",
   "main": "@astrojs/cloudflare/entrypoints/server",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist",
