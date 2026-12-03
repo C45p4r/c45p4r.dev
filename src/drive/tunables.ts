@@ -44,6 +44,29 @@ export const DEFAULTS = {
     /** Strongest braking (m/s²) the car uses on its own to stop at the lay-by in a page lane. */
     parkDecel: 2.6,
   },
+  look: {
+    /** Exposure before tone mapping. */
+    exposure: 1,
+    /** Bloom on lights and screens: strength, spread (0 to 1), and the HDR brightness where it starts. */
+    bloomStrength: 0.8,
+    bloomRadius: 0.55,
+    bloomThreshold: 0.9,
+    /** Halation: how far the widest bloom turns warm red around bright lights (0 to 1). */
+    halation: 0.6,
+    /** Colour fringe on the bloom, growing toward the frame edge. */
+    chroma: 0.006,
+    /** Display-space grade: contrast and saturation around the mid-grey. */
+    contrast: 1.06,
+    saturation: 1.2,
+    /** Teal shadows and warm sodium highlights (0 is neutral). */
+    splitTone: 0.4,
+    /** How far black lifts toward teal-black (0 is pure black). */
+    lift: 0.35,
+    /** Film grain strength (frozen in golden frames). */
+    grain: 0.04,
+    /** Darkening toward the corners. */
+    vignette: 0.35,
+  },
 };
 
 export type Tunables = typeof DEFAULTS;
@@ -79,6 +102,20 @@ export const RANGES: { [G in keyof Tunables]: { [K in keyof Tunables[G]]: [numbe
     laneChangeS: [1, 4, 0.1],
     autopilotResumeS: [3, 60, 1],
     parkDecel: [1.5, 5, 0.1],
+  },
+  look: {
+    exposure: [0.2, 3, 0.01],
+    bloomStrength: [0, 3, 0.01],
+    bloomRadius: [0, 1, 0.01],
+    bloomThreshold: [0, 4, 0.01],
+    halation: [0, 1, 0.01],
+    chroma: [0, 0.03, 0.001],
+    contrast: [0.8, 1.4, 0.01],
+    saturation: [0, 2, 0.01],
+    splitTone: [0, 1, 0.01],
+    lift: [0, 1, 0.01],
+    grain: [0, 0.2, 0.005],
+    vignette: [0, 1, 0.01],
   },
 };
 

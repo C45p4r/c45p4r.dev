@@ -10,6 +10,7 @@ import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
+import { Post } from './look/Post';
 import { Treadmill } from './road/Treadmill';
 import { VisorLinks } from './cabin/VisorLinks';
 import { visorShapes } from './dev/visorShapes';
@@ -137,6 +138,7 @@ export default function DriveCanvas() {
       <Treadmill />
       <Blockout />
       <VisorLinks />
+      <Post />
       <FirstFrame />
       {!isProductionHost() && <Probe />}
       {DevTools && (

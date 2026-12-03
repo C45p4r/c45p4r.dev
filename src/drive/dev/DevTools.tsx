@@ -140,6 +140,7 @@ export default function DevTools() {
   useTuneFolder('camera');
   useTuneFolder('motion');
   useTuneFolder('drive');
+  useTuneFolder('look');
   useControls(
     'render',
     {
