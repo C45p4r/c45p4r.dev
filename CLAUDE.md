@@ -16,6 +16,7 @@ Read these first, in order:
   - `npm run dev` starts local dev, with Keystatic at `/keystatic` using local storage.
   - `npm run build`, then `npx wrangler deploy`, is what CI runs.
 - **Deploy:** every push to `main` deploys to production through Workers Builds, and other branches get preview URLs. Keep `main` deployable.
+- **Branches:** all work goes on `develop`, in small focused commits pushed as you go. Never commit to or push `main`. Caspar reviews and refines on `develop` and merges to `main` himself.
 - **Gotchas:**
   - `compatibility_date` must not be newer than the date Workers Builds supports.
   - Sessions and the Images binding are off on purpose (`session: false`, `imageService: 'passthrough'`).
@@ -51,7 +52,7 @@ Read these first, in order:
 
 ## Milestone 1: vertical slice (greybox drive)
 
-Build on the branch `m1-vertical-slice` and open a PR, which gives you a preview URL. Merge only after Caspar approves.
+Build on `develop` in small commits and push them; each push gives a preview URL. Don't merge to `main`.
 
 **Scope**
 - One persistent R3F canvas island on the home page, with `aria-hidden`, and Astro view transitions with `transition:persist` so page changes never reload the scene.
@@ -108,7 +109,7 @@ tests/golden/            Playwright golden-frame specs + baseline PNGs
 ## Working loop
 
 1. **Plan:** restate the milestone's acceptance checks and anything in the brief you'd question before writing code.
-2. **Build:** small commits on the milestone branch.
+2. **Build:** small, focused commits on `develop`, pushed as you go (one part per commit, e.g. camera, wheel, road tiles, gantry).
 3. **Verify:**
    - Playwright (the MCP server is configured in `.mcp.json`) captures the golden frames with a fixed seed at the High and Medium tiers.
    - Compare them with `docs/refs/mockup-driving-pov.png` and, locally, the T_12831 overlay.

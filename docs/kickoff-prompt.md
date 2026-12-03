@@ -13,6 +13,8 @@
 >
 > Before coding: list M1's acceptance checks in your own words, the libraries and versions you'll install (check they're current), the files you'll create, and anything in the brief or CLAUDE.md you'd question. Wait for my OK.
 >
-> Then build on branch m1-vertical-slice in small commits. Verify with Playwright golden frames 3, 4 and 5 (seed 1997, 1440×900, High and Medium tiers): align frame 3 with the T_12831 overlay, read the console and log frame times. Fix what's off and verify once more.
+> Work only on the develop branch (create it from main if it doesn't exist). Commit in small, focused chunks, one part per commit, and push develop as you go. Never commit to or push main, and don't merge; I'll review and refine on develop and merge myself.
+>
+> Then build. Verify with Playwright golden frames 3, 4 and 5 (seed 1997, 1440×900, High and Medium tiers): align frame 3 with the T_12831 overlay, read the console and log frame times. Fix what's off and verify once more.
 >
 > Hand me the preview URL, the frames, the frame-time numbers and the list of Leva tunables. Never create or show anything human.
