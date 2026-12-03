@@ -3,12 +3,14 @@
  * space, so the camera and layout can be proven before detailed modelling.
  * One component per part group.
  */
+import { CentreStack } from './CentreStack';
 import { Dash } from './Dash';
 
 export function Blockout() {
   return (
     <group name="cabin">
       <Dash />
+      <CentreStack />
     </group>
   );
 }
