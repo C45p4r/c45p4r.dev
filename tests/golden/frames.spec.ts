@@ -8,14 +8,16 @@
  *   overlay of the press photo is saved to test-results/overlay/ (never committed).
  *
  * Frames: 3 (gantry 150 m ahead), 3b (40 m), 4 (halfway through a lane change into
- * Work). Frame 5 (parked, Work on the HUD) joins at checkpoint 3.
+ * Work), 5 (parked at the lay-by, Work open on the HUD as a modal dialog).
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEED = 1997;
 const TIERS = ['high', 'medium'] as const;
-const FRAMES = ['3', '3b', '4'] as const;
+const FRAMES = ['3', '3b', '4', '5'] as const;
+/** Frame 5 is the Work page itself; the others are the home page. */
+const PATHS: Record<string, string> = { '5': '/work' };
 const PHOTO = { width: 1344, cx: 672, cy: 448, lensShiftY: 0.0622 };
 const REF = 'public/_ref/T_12831.jpg';
 
@@ -39,7 +41,7 @@ async function openFrame(page: Page, frame: string, tier: string) {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`/?view=drive&seed=${SEED}&tier=${tier}&golden=${frame}`);
+  await page.goto(`${PATHS[frame] ?? '/'}?view=drive&seed=${SEED}&tier=${tier}&golden=${frame}`);
   await page.waitForSelector('html[data-golden="ready"]', { state: 'attached', timeout: 45_000 });
   return errors;
 }
@@ -50,6 +52,15 @@ for (const tier of TIERS) {
       const errors = await openFrame(page, frame, tier);
       const snapshot = await page.evaluate(() => window.__drive!.snapshot());
       expect(snapshot.tier).toBe(tier);
+
+      if (frame === '5') {
+        expect(snapshot.phase).toBe('parked');
+        expect(snapshot.gear).toBe('P');
+        const dialog = page.getByRole('dialog', { name: /Work/ });
+        await expect(dialog).toBeVisible();
+        expect(await dialog.evaluate((d) => d.matches(':modal'))).toBe(true);
+        await expect(page.locator('#panel-title')).toBeFocused();
+      }
 
       await expect(page).toHaveScreenshot(`frame-${frame}-${tier}.png`);
 

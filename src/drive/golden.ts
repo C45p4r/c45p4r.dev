@@ -6,11 +6,11 @@
  * - 3: cruising in the through lane, gantry 150 m ahead (the T_12831 overlay frame)
  * - 3b: the same, 40 m from the gantry so its panels read
  * - 4: halfway through a lane change from lane 2 into the Work lane, 80 m out
- *
- * Frame 5 (parked, Work on the HUD) arrives with the Work lane at checkpoint 3.
+ * - 5: parked at the lay-by in the Work lane, the Work page open on the HUD (open
+ *   `/work?golden=5`)
  */
 import { isProductionHost } from './dev/gate';
-import { GANTRY_S, LOOP } from './road/layout';
+import { GANTRY_S, LAYBY_S, LOOP } from './road/layout';
 import { placeCar, type DrivePreset } from './sim';
 
 const LOOP_START = 2 * LOOP;
@@ -19,6 +19,7 @@ const PRESETS: Record<string, DrivePreset> = {
   '3': { s: LOOP_START + GANTRY_S - 150, kmh: 70, from: 5, to: 5, t: 1 },
   '3b': { s: LOOP_START + GANTRY_S - 40, kmh: 70, from: 5, to: 5, t: 1 },
   '4': { s: LOOP_START + GANTRY_S - 80, kmh: 70, from: 2, to: 1, t: 0.5 },
+  '5': { s: LOOP_START + LAYBY_S, kmh: 0, from: 1, to: 1, t: 1, parked: 'work' },
 };
 
 export function goldenFrame(): string | null {
