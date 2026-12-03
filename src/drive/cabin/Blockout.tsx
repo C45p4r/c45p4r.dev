@@ -7,6 +7,7 @@ import { CentreStack } from './CentreStack';
 import { Cluster } from './Cluster';
 import { Console } from './Console';
 import { Dash } from './Dash';
+import { Door } from './Door';
 import { RightVent } from './RightVent';
 
 export function Blockout() {
@@ -17,6 +18,7 @@ export function Blockout() {
       <Cluster />
       <RightVent />
       <Console />
+      <Door />
     </group>
   );
 }
