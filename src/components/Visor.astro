@@ -1,0 +1,200 @@
+---
+// The site's navigation: paper corners sticking out of the sun visor's pouch, one per
+// page. Every paper is a real link, so keyboard and screen readers get a plain nav.
+//
+// - Over the 3D drive, the links sit on the 3D papers (the island maps them every frame).
+// - Over the Lite poster, they sit on the poster's papers (positions baked by
+//   scripts/visor-projection.mjs into src/data/visor-poster.json).
+// - On phones and without JavaScript, they're a row of paper tabs at the top.
+//
+// Hovering or focusing a paper slides it out a little and shows its label.
+import { PAGE_PATHS } from '../drive/state';
+
+const PAPERS = [
+  { id: 'work', label: 'Work', zh: '作品' },
+  { id: 'notes', label: 'Notes', zh: '筆記' },
+  { id: 'cv', label: 'CV', zh: '履歷' },
+  { id: 'about', label: 'About', zh: '關於' },
+  { id: 'contact', label: 'Contact', zh: '' },
+] as const;
+const here = Astro.url.pathname.replace(/\/+$/, '') || '/';
+---
+<nav class="visor" aria-label="Pages" data-visor transition:persist="visor">
+  <ul>
+    {
+      PAPERS.map((p) => (
+        <li>
+          <a
+            class="visor__link"
+            href={PAGE_PATHS[p.id]}
+            data-visor-link={p.id}
+            aria-current={here === PAGE_PATHS[p.id] ? 'page' : undefined}
+          >
+            <span class="visor__name">{p.label}</span>
+          </a>
+          <span class="visor__label" data-visor-label={p.id} aria-hidden="true">
+            {p.label}
+            {p.zh && <span lang="zh-Hant">{p.zh}</span>}
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  import poster from '../data/visor-poster.json';
+  import { $driveLive, $view, $visorHover, pageFromPath, PAGE_PATHS } from '../drive/state';
+  import { placeVisor, posterToWindow, type Quad } from '../drive/visorDom';
+
+  const nav = document.querySelector<HTMLElement>('[data-visor]');
+  // JSON types its points as number[]; they are [x, y] pairs.
+  const quads = poster.papers as unknown as Record<string, Quad>;
+
+  /** Over the poster (first paint, Simple view, or until the drive draws), use its positions. */
+  function placeOnPoster() {
+    if ($view.get() === 'drive' && $driveLive.get()) return;
+    placeVisor(posterToWindow(quads, innerWidth, innerHeight));
+  }
+
+  if (nav) {
+    placeOnPoster();
+    addEventListener('resize', placeOnPoster);
+    $view.listen(() => requestAnimationFrame(placeOnPoster));
+    $driveLive.listen(() => requestAnimationFrame(placeOnPoster));
+
+    for (const link of nav.querySelectorAll<HTMLAnchorElement>('[data-visor-link]')) {
+      const id = link.dataset.visorLink as NonNullable<ReturnType<typeof $visorHover.get>>;
+      const on = () => $visorHover.set(id);
+      const off = () => {
+        if ($visorHover.get() === id) $visorHover.set(null);
+      };
+      link.addEventListener('pointerenter', on);
+      link.addEventListener('pointerleave', off);
+      link.addEventListener('focus', on);
+      link.addEventListener('blur', off);
+      link.addEventListener('click', off);
+    }
+
+    // The nav persists across page changes; keep "current page" in step.
+    document.addEventListener('astro:page-load', () => {
+      const page = pageFromPath(location.pathname);
+      for (const link of nav.querySelectorAll<HTMLAnchorElement>('[data-visor-link]')) {
+        if (PAGE_PATHS[page] === link.getAttribute('href')) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    });
+  }
+</script>
+
+<style>
+  .visor ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Fallback (phones, no JavaScript, before placement): paper tabs along the top. */
+  .visor {
+    position: fixed;
+    top: 0;
+    right: 12px;
+    z-index: 5;
+  }
+  .visor ul {
+    display: flex;
+    gap: 6px;
+  }
+  .visor__link {
+    display: block;
+    padding: 0.9em 0.75em 0.5em;
+    border-radius: 0 0 4px 4px;
+    background: #d9d5ca;
+    color: #1a1b22;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  }
+  .visor__link:hover {
+    padding-top: 1.2em;
+  }
+  .visor__link[aria-current='page'] {
+    background: #f1ede2;
+  }
+  .visor__label {
+    display: none;
+  }
+  /* Phones keep the tabs even after the script has positioned the links for wide screens. */
+  @media (max-width: 767px) {
+    .visor__link {
+      transform: none !important;
+    }
+  }
+
+  /* Placed over the papers (wide screens, once positioned). */
+  @media (min-width: 768px) {
+    .visor[data-placed] {
+      inset: 0;
+      right: auto;
+      pointer-events: none;
+    }
+    .visor[data-placed] .visor__link {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100px;
+      height: 100px;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      transform-origin: 0 0;
+      pointer-events: auto;
+    }
+    /* The link is scaled down onto the paper, so its ring is drawn thick here. */
+    .visor[data-placed] .visor__link:focus-visible {
+      outline: 7px solid var(--hud);
+      outline-offset: 3px;
+    }
+    .visor[data-placed] .visor__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .visor[data-placed] .visor__label {
+      display: block;
+      position: fixed;
+      left: 0;
+      top: 0;
+      translate: -50% 0;
+      padding: 0.2em 0.65em;
+      border: 1px solid rgba(159, 214, 255, 0.35);
+      border-radius: 999px;
+      background: rgba(7, 10, 28, 0.85);
+      color: var(--hud-soft);
+      font-size: 0.8125rem;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 120ms ease;
+      pointer-events: none;
+    }
+    .visor[data-placed] .visor__label span {
+      margin-left: 0.4em;
+      font-family: 'PingFang HK', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+      color: #8eb4d4;
+    }
+    .visor[data-placed] .visor__link:is(:hover, :focus-visible) + .visor__label {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .visor__label {
+      transition: none;
+    }
+  }
+</style>

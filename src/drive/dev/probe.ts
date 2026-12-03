@@ -48,6 +48,8 @@ declare global {
       sim: typeof drive;
       /** The R3F store (scene, camera, renderer), for debugging from tests. */
       three?: () => unknown;
+      /** The sun visor projected to CSS px, for baking into the Lite poster. */
+      visorShapes?: () => unknown;
       /** Screen position (CSS px) of the eye-space point behind photo pixel (px, py) at a depth. */
       projectPhoto?: (px: number, py: number, depth: number) => [number, number];
     };

@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import Drive from '../drive/Drive';
 import LitePoster from '../components/LitePoster.astro';
 import ViewToggle from '../components/ViewToggle.astro';
+import Visor from '../components/Visor.astro';
 
 interface Props {
   title?: string;
@@ -51,6 +52,7 @@ const { title = 'c45p4r.dev', description = 'Portfolio of Caspar — AI engineer
       <LitePoster />
       <Drive client:only="react" />
     </div>
+    <Visor />
     <ViewToggle />
     <main id="content" tabindex="-1">
       <slot />

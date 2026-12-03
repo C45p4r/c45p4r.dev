@@ -7,7 +7,7 @@
  *
  * Neither visor is in the press photo, so they're drawn in metres on their own planes.
  * `visorPapers()` gives each paper's visible corner in eye space, for the HTML links
- * that will sit on them.
+ * that sit on them (see VisorLinks).
  */
 import { BoxGeometry, CylinderGeometry, MathUtils, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { PageId } from '../state';
@@ -72,21 +72,26 @@ const PAPERS: Paper[] = [
   { id: 'contact', label: 'Contact', cx: 0.172, w: 0.05, out: 0.052, deg: -2 },
 ];
 const PAPER_TOP = -0.1;
+/** Each paper sits a little in front of the one to its left, like papers stacked in a pouch. */
+const paperLift = (i: number) => 0.0022 + i * 0.0004;
 
 function paperOutline(p: Paper): Pt[] {
   return hanging(p.cx, PAPER_TOP, p.w, VISOR_DEPTH + p.out + PAPER_TOP, p.deg);
 }
 
+/** Down the visor's face, the way a paper slides out of the pouch (eye space, unit length). */
+export const PAPER_SLIDE = visor.v.clone().negate();
+
 /** Each paper's visible part (below the visor's edge) as four eye-space corners, top-left first. */
 export function visorPapers(): { id: PageId; label: string; corners: Vector3[] }[] {
-  return PAPERS.map((p) => {
+  return PAPERS.map((p, i) => {
     const [tl, tr, br, bl] = paperOutline(p);
     const edge = -VISOR_DEPTH;
     const along = (a: Pt, b: Pt): Pt => {
       const t = (edge - a[1]) / (b[1] - a[1]);
       return [a[0] + (b[0] - a[0]) * t, edge];
     };
-    const corners = [along(tl, bl), along(tr, br), br, bl].map(([x, y]) => visor.local3(x, y, 0.0025));
+    const corners = [along(tl, bl), along(tr, br), br, bl].map(([x, y]) => visor.local3(x, y, paperLift(i) + 0.0003));
     return { id: p.id, label: p.label, corners };
   });
 }
@@ -142,7 +147,9 @@ function build(): MeshSpec[] {
   add('visor-strap', visor.slab(visor.metric(roundBox(-0.19, -0.152, -0.04, -0.132, 0.002, 0.002)), 0.004, 0.004), mat.panel);
 
   // Papers between the visor and the pouch, sticking out past the edge.
-  for (const p of PAPERS) add(`paper-${p.id}`, visor.slab(visor.metric(paperOutline(p)), 0.0008, 0.0022), mat.paper);
+  PAPERS.forEach((p, i) =>
+    add(`paper-${p.id}`, visor.slab(visor.metric(paperOutline(p)), 0.0008, paperLift(i)), mat.paper),
+  );
   // Octopus card (85.6 × 54 mm) and a parking ticket under the strap.
   add('octopus-card', visor.slab(visor.metric(hanging(-0.08, -0.118, 0.0856, 0.054, 7)), 0.0008, 0.0022), mat.button);
   add('parking-ticket', visor.slab(visor.metric(hanging(-0.155, -0.1, 0.055, 0.092, -9)), 0.0004, 0.0018), mat.paper);

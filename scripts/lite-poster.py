@@ -9,6 +9,7 @@ Run:  python3 scripts/lite-poster.py
 """
 
 import importlib.util
+import json
 import pathlib
 import random
 import re
@@ -80,10 +81,36 @@ def statics() -> str:
     # Phone on the right vent, screen off.
     s.append(f'<rect x="{bx(930)}" y="{by(336)}" width="88" height="160" rx="15" fill="#050507" stroke="#2b2b33" stroke-width="3"/>')
     s.append(f'<rect x="{bx(930) + 8}" y="{by(336) + 8}" width="72" height="58" rx="8" fill="#1d1430"/>')
-    # Sun visor, half down, with its pouch (the paper links are HTML on top).
-    s.append('<path d="M640 0 L1060 0 L1046 66 Q850 84 654 66 Z" fill="#17161c" stroke="#2a2930" stroke-width="2"/>')
-    s.append('<path d="M690 30 L1010 30 L1004 62 Q850 76 696 62 Z" fill="#1f1e25"/>')
+    s.append(visor())
     return "\n".join(s)
+
+
+# Lit colours of the 3D visor parts at night, sampled from golden frame 3.
+VISOR_FILLS = {
+    "visor": "url(#lpVisor)",
+    "visor-pouch": "#24272f",
+    "visor-strap": "#33363f",
+    "octopus-card": "#4a4d5c",
+    "parking-ticket": "#9c9fa5",
+}
+PAPER_FILL = "#999ca5"
+
+
+def visor() -> str:
+    """The driver's sun visor, half down, with the papers in its pouch: drawn from the
+    3D cabin's projection (src/data/visor-poster.json, made by scripts/visor-projection.mjs)
+    so the poster matches the drive and the HTML paper links sit on the papers."""
+    data = json.loads((ROOT / "src/data/visor-poster.json").read_text())
+    parts = [
+        '<defs><linearGradient id="lpVisor" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#4d505d"/><stop offset="0.45" stop-color="#1a1a23"/>'
+        '<stop offset="1" stop-color="#17171f"/></linearGradient></defs>'
+    ]
+    for name, pts in data["parts"].items():
+        fill = PAPER_FILL if name.startswith("paper-") else VISOR_FILLS.get(name, "#1a1a23")
+        d = "M" + " L".join(f"{x:g} {y:g}" for x, y in pts) + " Z"
+        parts.append(f'<path d="{d}" fill="{fill}"/>')
+    return "\n".join(parts)
 
 
 def build() -> str:

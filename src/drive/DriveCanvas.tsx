@@ -11,6 +11,8 @@ import { Blockout } from './cabin/Blockout';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
 import { Treadmill } from './road/Treadmill';
+import { VisorLinks } from './cabin/VisorLinks';
+import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
@@ -79,6 +81,10 @@ function Probe() {
     installProbe();
     if (window.__drive) {
       window.__drive.three = get;
+      window.__drive.visorShapes = () => {
+        const { scene, camera, size } = get();
+        return visorShapes(scene, camera, size.width, size.height);
+      };
       window.__drive.projectPhoto = (px, py, depth) => {
         // Read the camera at call time: DriverCamera replaces R3F's default after mount.
         const { camera, gl } = get();
@@ -130,6 +136,7 @@ export default function DriveCanvas() {
       <Lighting />
       <Treadmill />
       <Blockout />
+      <VisorLinks />
       <FirstFrame />
       {!isProductionHost() && <Probe />}
       {DevTools && (
