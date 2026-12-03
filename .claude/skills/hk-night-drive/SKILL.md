@@ -18,7 +18,8 @@ Follow CLAUDE.md's non-negotiables first. This guide gives the numbers.
 | Setting | Start value | Note |
 | --- | --- | --- |
 | Horizontal FOV | ≈ 79° | Keep horizontal FOV constant. Derive vertical FOV per aspect ratio: `vfov = 2·atan(tan(hfov/2) / aspect)`, which gives ≈ 55° at 16:10 |
-| Pitch | −12° | The photo looks slightly down; the horizon sits about 20% from the top of the windscreen band |
+| Pitch | −12° | The photo looks slightly down. At −12° the horizon sits about 10 px above the dash top at 1440×900 (screen Y ≈ 320), so the road surface only shows from about 90 m ahead at `eyeLift` 0 |
+| Lens shift | `lensShiftY` ≈ 0.062 of frame height | The trace maps the photo with `Y = 26 + 1.0714·y`, so the photo's optical centre (its middle) lands at screen Y ≈ 506, not 450. Shift the lens down by that much (via the camera's view offset) instead of changing the pitch, so verticals stay true |
 | Yaw / roll | 0° / 0° | The camera is square behind the wheel centre |
 | Eye height | ≈ 1.10 m above the road | An estimate; tune it so the dash top lands where the photo has it |
 | `eyeLift` | 0 m (range 0 to +0.20) | Raises the eye for more road. Caspar decides the final value |
