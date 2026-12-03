@@ -4,10 +4,13 @@
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '@nanostores/react';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
+import { devToolsAllowed, isProductionHost } from './dev/gate';
+import { installProbe, recordFrame } from './dev/probe';
+import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
 import { $driveLive, $renderInfo } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 import { tune } from './tunables';
@@ -59,6 +62,32 @@ function Quality() {
   return null;
 }
 
+// Loaded only where dev tools may run, so the panel code never reaches c45p4r.dev.
+const DevTools = devToolsAllowed() ? lazy(() => import('./dev/DevTools')) : null;
+
+/**
+ * Frame-time probe for tests (not on c45p4r.dev). With `?golden=`, applies the preset
+ * and flags `<html data-golden="ready">` once the frame has settled.
+ */
+function Probe() {
+  const frames = useRef(0);
+  const golden = useRef(goldenFrame());
+  useEffect(() => {
+    installProbe();
+    if (golden.current) applyGoldenPreset();
+    return () => {
+      delete document.documentElement.dataset.golden;
+    };
+  }, []);
+  useFrame((_, dt) => {
+    recordFrame(dt);
+    if (golden.current && ++frames.current === GOLDEN_SETTLE_FRAMES) {
+      document.documentElement.dataset.golden = 'ready';
+    }
+  });
+  return null;
+}
+
 /** Greybox lighting: readable clay-like forms for layout review, not the night look. */
 function Lighting() {
   return (
@@ -96,6 +125,12 @@ export default function DriveCanvas() {
       <Ground />
       <Blockout />
       <FirstFrame />
+      {!isProductionHost() && <Probe />}
+      {DevTools && (
+        <Suspense fallback={null}>
+          <DevTools />
+        </Suspense>
+      )}
     </Canvas>
   );
 }

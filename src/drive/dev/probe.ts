@@ -1,0 +1,56 @@
+/**
+ * A frame-time recorder for the golden-frame tests and performance checks, exposed
+ * as `window.__drive` everywhere except the production site.
+ */
+import { $drive, $renderInfo } from '../state';
+import { isProductionHost } from './gate';
+
+const SIZE = 1800;
+const frames = new Float32Array(SIZE);
+let count = 0;
+
+export function recordFrame(dt: number) {
+  frames[count % SIZE] = dt;
+  count++;
+}
+
+export type FrameStats = { frames: number; meanMs: number; p50Ms: number; p95Ms: number; p99Ms: number; maxMs: number; fps: number };
+
+/** Frame times over the last (up to) 1800 frames, in milliseconds. */
+export function frameStats(): FrameStats {
+  const n = Math.min(count, SIZE);
+  const sorted = Array.from(frames.subarray(0, n), (s) => s * 1000).sort((a, b) => a - b);
+  const pick = (q: number) => (n ? sorted[Math.min(n - 1, Math.floor(q * n))] : 0);
+  const mean = n ? sorted.reduce((a, b) => a + b, 0) / n : 0;
+  const round = (v: number) => Math.round(v * 100) / 100;
+  return {
+    frames: n,
+    meanMs: round(mean),
+    p50Ms: round(pick(0.5)),
+    p95Ms: round(pick(0.95)),
+    p99Ms: round(pick(0.99)),
+    maxMs: round(n ? sorted[n - 1] : 0),
+    fps: round(mean ? 1000 / mean : 0),
+  };
+}
+
+declare global {
+  interface Window {
+    __drive?: {
+      frameStats: typeof frameStats;
+      resetFrames: () => void;
+      snapshot: () => Record<string, unknown>;
+    };
+  }
+}
+
+export function installProbe() {
+  if (isProductionHost()) return;
+  window.__drive = {
+    frameStats,
+    resetFrames: () => {
+      count = 0;
+    },
+    snapshot: () => ({ ...$drive.get(), ...$renderInfo.get() }),
+  };
+}
