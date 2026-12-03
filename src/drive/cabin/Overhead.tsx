@@ -65,11 +65,11 @@ type Paper = { id: PageId; label: string; cx: number; w: number; out: number; de
 
 /** Left to right across the pouch; `out` is how far each sticks out past the visor's edge. */
 const PAPERS: Paper[] = [
-  { id: 'work', label: 'Work', cx: -0.01, w: 0.04, out: 0.068, deg: -6 },
-  { id: 'notes', label: 'Notes', cx: 0.035, w: 0.04, out: 0.06, deg: 3 },
-  { id: 'cv', label: 'CV', cx: 0.08, w: 0.04, out: 0.072, deg: -2 },
-  { id: 'about', label: 'About', cx: 0.125, w: 0.04, out: 0.058, deg: 5 },
-  { id: 'contact', label: 'Contact', cx: 0.172, w: 0.05, out: 0.052, deg: -4 },
+  { id: 'work', label: 'Work', cx: -0.01, w: 0.04, out: 0.068, deg: -3 },
+  { id: 'notes', label: 'Notes', cx: 0.035, w: 0.04, out: 0.06, deg: 2 },
+  { id: 'cv', label: 'CV', cx: 0.08, w: 0.04, out: 0.072, deg: -1 },
+  { id: 'about', label: 'About', cx: 0.125, w: 0.04, out: 0.058, deg: 3 },
+  { id: 'contact', label: 'Contact', cx: 0.172, w: 0.05, out: 0.052, deg: -2 },
 ];
 const PAPER_TOP = -0.1;
 
