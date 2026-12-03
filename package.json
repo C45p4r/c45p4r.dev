@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro build && wrangler dev",
     "deploy": "astro build && wrangler deploy",
-    "astro": "astro"
+    "astro": "astro",
+    "test:golden": "playwright test"
   },
   "overrides": {
     "ws": "^8.23.1"

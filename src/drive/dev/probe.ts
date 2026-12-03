@@ -40,6 +40,8 @@ declare global {
       frameStats: typeof frameStats;
       resetFrames: () => void;
       snapshot: () => Record<string, unknown>;
+      /** Screen position (CSS px) of the eye-space point behind photo pixel (px, py) at a depth. */
+      projectPhoto?: (px: number, py: number, depth: number) => [number, number];
     };
   }
 }

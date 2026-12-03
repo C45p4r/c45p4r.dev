@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
+import { at } from './cabin/trace';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
@@ -72,13 +73,23 @@ const DevTools = devToolsAllowed() ? lazy(() => import('./dev/DevTools')) : null
 function Probe() {
   const frames = useRef(0);
   const golden = useRef(goldenFrame());
+  const get = useThree((s) => s.get);
   useEffect(() => {
     installProbe();
+    if (window.__drive) {
+      window.__drive.projectPhoto = (px, py, depth) => {
+        // Read the camera at call time: DriverCamera replaces R3F's default after mount.
+        const { camera, gl } = get();
+        const ndc = at(px, py, depth).project(camera);
+        const r = gl.domElement.getBoundingClientRect();
+        return [r.left + ((ndc.x + 1) / 2) * r.width, r.top + ((1 - ndc.y) / 2) * r.height];
+      };
+    }
     if (golden.current) applyGoldenPreset();
     return () => {
       delete document.documentElement.dataset.golden;
     };
-  }, []);
+  }, [get]);
   useFrame((_, dt) => {
     recordFrame(dt);
     if (golden.current && ++frames.current === GOLDEN_SETTLE_FRAMES) {
