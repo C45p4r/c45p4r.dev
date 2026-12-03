@@ -1,0 +1,142 @@
+---
+name: hk-night-drive
+description: How to build and check the c45p4r.dev 3D night drive (driver camera, Lexus CT200h cabin, endless Island Eastern Corridor, Hong Kong signage, look, performance and golden-frame verification). Use for any work under src/drive, on 3D assets, or on scene visuals.
+---
+
+# HK Night Drive: build guide
+
+Follow CLAUDE.md's non-negotiables first. This guide gives the numbers.
+
+## Units and axes
+
+- Metres. Three.js default axes: +X right, +Y up, −Z forward (the car's nose points to −Z).
+- **Eye space:** the origin is the driver's eye. The cabin is parented to the camera rig, so it never moves relative to the eye except for the bump motion described below.
+- **World:** the road treadmill moves along +Z toward the camera, and the car stays at the world origin.
+
+## Driver camera (matched to Lexus press photo T_12831)
+
+| Setting | Start value | Note |
+| --- | --- | --- |
+| Horizontal FOV | ≈ 79° | Keep horizontal FOV constant. Derive vertical FOV per aspect ratio: `vfov = 2·atan(tan(hfov/2) / aspect)`, which gives ≈ 55° at 16:10 |
+| Pitch | −12° | The photo looks slightly down; the horizon sits about 20% from the top of the windscreen band |
+| Yaw / roll | 0° / 0° | The camera is square behind the wheel centre |
+| Eye height | ≈ 1.10 m above the road | An estimate; tune it so the dash top lands where the photo has it |
+| `eyeLift` | 0 m (range 0 to +0.20) | Raises the eye for more road. Caspar decides the final value |
+| Phone portrait | Wider HFOV so all five gantry panels fit | See the brief, *Devices* |
+
+These are starting values from a pinhole fit of the photo, not measurements. Align them with the dev `G` overlay (T_12831 at 40% opacity), then commit the result to `tunables.ts`.
+
+**Motion:** the camera follows the road spline's pitch, yaw and bank with smoothing. Add these on top:
+- seeded noise micro-vibration under 1 mm;
+- expansion-joint thumps every 32–48 m (random spacing);
+- slight lag on lane changes.
+
+Under reduced motion, use none of these.
+
+## Cabin blockout: traced positions
+
+These are eye-space positions in metres from the photo trace. The photo pixel is the point traced on T_12831 (1344×896). The depth is a guess along the view direction, so adjust depths to keep real sizes: the steering wheel is ≈ 0.37 m across and the centre screen ≈ 0.18 × 0.07 m.
+
+| Part | Photo px (x, y) | Depth along view (m) | Eye-space x, y, z (m) |
+| --- | --- | --- | --- |
+| Steering wheel hub (Lexus badge) | 700, 508 | 0.65 | +0.02, -0.18, -0.63 |
+| Wheel rim top | 704, 301 | 0.65 | +0.03, -0.02, -0.66 |
+| Wheel rim left edge | 475, 508 | 0.65 | -0.16, -0.18, -0.63 |
+| Cluster central dial | 700, 405 | 0.90 | +0.03, -0.14, -0.89 |
+| Centre screen centre | 386, 297 | 1.00 | -0.35, -0.03, -1.02 |
+| Centre vents (hazard between) | 300, 387 | 0.95 | -0.44, -0.13, -0.94 |
+| POWER button | 489, 384 | 0.85 | -0.19, -0.11, -0.85 |
+| Climate panel centre | 314, 471 | 0.90 | -0.40, -0.21, -0.88 |
+| Shift lever knob | 400, 560 | 0.75 | -0.25, -0.26, -0.71 |
+| Drive-mode dial | 300, 672 | 0.70 | -0.32, -0.34, -0.64 |
+| Remote Touch controller | 296, 722 | 0.62 | -0.29, -0.33, -0.56 |
+| Right vent (phone clips here) | 972, 400 | 0.80 | +0.30, -0.12, -0.79 |
+| Inner door handle | 1115, 510 | 0.55 | +0.30, -0.16, -0.53 |
+| Door mirror glass centre (outside) | 1255, 305 | 1.05 | +0.76, -0.04, -1.07 |
+| A-pillar base | 955, 315 | 0.95 | +0.33, -0.04, -0.96 |
+| A-pillar top (frame edge) | 1040, 0 | 0.75 | +0.34, +0.25, -0.82 |
+| Rear-view mirror centre | 250, 30 | 0.60 | -0.31, +0.18, -0.65 |
+| Windscreen base at centre | 672, 285 | 1.05 | +0.00, -0.01, -1.07 |
+
+The full 2D trace (every vent slat, button and trim line in photo pixels) is in `docs/refs/cockpit-2d-trace.py`. Its `S`/`TY` mapping turns photo pixels into 1440×900 screen pixels, and `docs/refs/mockup-driving-pov.png` is its rendered result. Use it for the parts the table leaves out.
+
+**Layout facts the photo settles (right-hand drive):**
+- **Centre screen:** stands on top of the dash, left of the wheel, in a shallow hood.
+- **Centre vents:** two vents with the red hazard button between them. The vent thumbwheels sit at their outer ends.
+- **POWER button:** chrome ring with a blue ring light, at the right end of the vent strip, just left of the cluster hood.
+- **Climate panel:** a long display, red ▲ and blue ▼ temperature buttons at both ends, and a button row underneath. A satin-silver trim strip runs from the far left under it.
+- **Console:** slopes down toward the driver.
+  - Audio unit: CD slot, RADIO / MEDIA buttons, two knobs.
+  - Shift lever: a short silver lever at the upper right, with the R/N/D/B gate below it.
+  - P switch below the gate.
+  - Drive-mode row: POSITION seat buttons, ECO, the drive-mode dial (PUSH NORMAL), SPORT, EV.
+  - Remote Touch controller at the front of the armrest.
+- **Console knee pads:** red leather on both sides, with stitching. The photo's car has cream; Caspar's F Sport is Black/Red.
+- **Steering wheel:** three spokes.
+  - Left pad: audio round pad, MODE button, volume.
+  - Right pad: round pad, DISP button, phone buttons.
+  - Lower spoke: silver, with the F SPORT badge.
+  - Perforated leather grips.
+  - Stalks: wipers on the left, indicators on the right, cruise control on the lower right.
+- **Right of the cluster:** the right vent with a switch bank below it (two buttons and a round knob).
+- **A-pillar:** wide at the roof, narrowing to the dash corner, with a black seal on its door side.
+- **Door:**
+  - Door mirror on the beltline at the window's front-lower corner, with a white housing.
+  - Mirror switch pod.
+  - Chrome inner handle in a silver housing.
+  - Red insert band.
+  - Armrest with the window switch bank.
+
+## Road (Island Eastern Corridor, westbound)
+
+- Elevated expressway. Traffic keeps left. Four page lanes plus the through lane on the far right, where autopilot cruises.
+- **Treadmill:** about 6 tiles of 100 m on a seeded 3D spline (±3% grade, long shallow curves, slight bank). The tile that passes behind the camera jumps to the front. Joins are always continuous in position, tangent and bank.
+- **Roadside:** concrete parapets with drainage slots, steel barriers with irregular reflectors, noise barriers on the city side, planters and lamp posts. Every object gets a base spacing, plus random offset, plus a small chance of being skipped. Never place anything at a fixed interval.
+- **Far layers:** the Central skyline ahead and the harbour and Kowloon on the right are slow-parallax panoramas that wrap.
+
+## Hong Kong Transport Department signage
+
+Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch. 8.
+
+- **Colour:** expressway direction signs are green with a white border and text; trunk roads use blue; local destinations use white.
+- **Route and exit numbers:**
+  - Route number: black on a yellow shield. The IEC is believed to be Route 4; confirm before shipping.
+  - Exit number: white on a black plate.
+- **Text:** English above Traditional Chinese, in the Transport typeface family (a heavy weight on dark backgrounds) with a matching Chinese face. Check font licences first; until then, use a close open font and mark it in `CREDITS.md`.
+- **Gantry for M1:** five panels, *1 Work 作品*, *2 Notes 筆記*, *3 CV 履歷*, *4 About 關於* and *4 Central 中環* (route shield), each with a down arrow over its lane.
+- **Markings:**
+  - broken white lane lines and continuous edge lines;
+  - hatched areas and chevrons at the slip-road gores;
+  - lane words in the TD letter and character style (for example 作品 / WORK), foreshortened as painted.
+- Match real IEC photos for sizes and spacing. Don't invent elements.
+
+## Look (after M1; keep the hooks)
+
+- **Night, always just after rain.** A Wong Kar-wai grade: saturated neon magenta, cyan and amber against teal-black, sodium-orange lamps, grain and a slight halo.
+- **Lighting:** emissive signs plus bloom; wet asphalt with SSR at High tier and above, probes or streaks below that; baked cabin light plus live neon spill from light probes.
+- **Interior at night:** mostly dark, with the cluster, screen, POWER ring and button backlights glowing. Neon reflections slide across the trim and glass.
+
+## Quality tiers and budgets
+
+Follow the brief: Ultra, High (0.85× resolution), Medium (0.7×, probe reflections) and Lite (a still poster). Tiers are chosen by a 2-second GPU test, and the scene drops one tier after 3 s over budget, never below Medium without asking. The 3D code must be under 400 KB gzip and load after first paint.
+
+## Verification (golden frames)
+
+Run Playwright with seed `1997` at 1440×900 for the High and Medium tiers. Capture these frames:
+
+| # | Frame | M1? |
+| --- | --- | --- |
+| 1 | Car park approach, 35° off the front left | later |
+| 2 | Cabin at START (cluster sweep) | later |
+| 3 | Cruising, gantry about 150 m ahead | **yes** |
+| 4 | Mid lane change into Work | **yes** |
+| 5 | Parked, Work open on the HUD | **yes** |
+
+For each frame, check:
+- the T_12831 overlay alignment (frame 3);
+- an exact match to the brief's signage rules;
+- no console errors;
+- the p95 frame time;
+- that nothing human appears.
+
+Save the baselines in `tests/golden/`.

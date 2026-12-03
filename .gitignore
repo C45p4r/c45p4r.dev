@@ -7,3 +7,7 @@ dist/
 !.env.example
 worker-configuration.d.ts
 .DS_Store
+
+# Editorial-only reference photos (never commit)
+docs/refs/local/
+public/_ref/
