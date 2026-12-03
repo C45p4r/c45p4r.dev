@@ -1,22 +1,49 @@
 /**
- * Greybox road materials: matte values that read at night under the greybox lights,
- * plus emissive lamp heads. Double-sided so swept surfaces never vanish from behind.
+ * Road materials: matte greybox values lit by the street lamps baked into each
+ * tile (the `lamp` vertex attribute, see lamps.ts) on top of the faint night
+ * ambient, plus glowing lamp heads bright enough to bloom. Double-sided so swept
+ * surfaces never vanish from behind.
  */
-import { Color, DoubleSide, MeshBasicMaterial, MeshStandardMaterial } from 'three/webgpu';
+import { Color, DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { attribute, materialColor, uniform } from 'three/tsl';
 
-const matte = (hex: string, roughness = 0.95) =>
-  new MeshStandardMaterial({ color: new Color(hex), roughness, metalness: 0, side: DoubleSide });
+/** Lamp colours and strengths, refreshed from the `light` tunables every frame. */
+export const lamps = {
+  strength: uniform(1),
+  headGlow: uniform(4),
+  sodium: uniform(new Color('#ffa040')),
+  led: uniform(new Color('#dce6ff')),
+};
+
+const baked = attribute('lamp', 'vec2');
+/** The light the lamps throw on a surface. */
+export const lampLight = lamps.sodium.mul(baked.x).add(lamps.led.mul(baked.y)).mul(lamps.strength);
+
+const lit = (hex: string, roughness = 0.95) => {
+  const m = new MeshStandardNodeMaterial({ color: new Color(hex), roughness, metalness: 0, side: DoubleSide });
+  m.emissiveNode = materialColor.mul(lampLight);
+  return m;
+};
+
+const glow = (hex: string) => {
+  const m = new MeshBasicNodeMaterial();
+  m.colorNode = uniform(new Color(hex)).mul(lamps.headGlow);
+  return m;
+};
 
 export const roadMat = {
-  asphalt: matte('#2e2f35'),
-  marking: matte('#c9c9c2', 0.8),
-  concrete: matte('#77767a'),
-  deckUnder: matte('#34353a'),
-  steel: matte('#5d6067', 0.7),
-  dark: matte('#141418'),
-  cushion: matte('#c99a12', 0.8),
-  sodium: new MeshBasicMaterial({ color: new Color('#ffb05a') }),
-  led: new MeshBasicMaterial({ color: new Color('#e4ecff') }),
+  asphalt: lit('#2e2f35'),
+  marking: lit('#c9c9c2', 0.8),
+  concrete: lit('#77767a'),
+  deckUnder: lit('#34353a'),
+  steel: lit('#5d6067', 0.7),
+  dark: lit('#141418'),
+  cushion: lit('#c99a12', 0.8),
+  sodium: glow('#ffb05a'),
+  led: glow('#e4ecff'),
 };
 
 export type RoadMaterial = keyof typeof roadMat;
+
+/** Steel for objects built outside the tiles (the gantry), which have no baked lamp light. */
+export const plainSteel = new MeshStandardNodeMaterial({ color: new Color('#5d6067'), roughness: 0.7, metalness: 0, side: DoubleSide });

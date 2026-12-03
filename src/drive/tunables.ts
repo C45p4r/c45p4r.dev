@@ -44,6 +44,16 @@ export const DEFAULTS = {
     /** Strongest braking (m/s²) the car uses on its own to stop at the lay-by in a page lane. */
     parkDecel: 2.6,
   },
+  light: {
+    /** Street lamps: how much light they throw on the road and parapets. */
+    lampStrength: 1.5,
+    /** How bright the lamp heads glow (above about 1 they bloom). */
+    headGlow: 4,
+    /** Night ambient from the sky and the city, on everything. */
+    ambient: 1.5,
+    /** Cool city glow coming in through the windscreen onto the cabin. */
+    cabinFill: 0.8,
+  },
   look: {
     /** Exposure before tone mapping. */
     exposure: 1,
@@ -102,6 +112,12 @@ export const RANGES: { [G in keyof Tunables]: { [K in keyof Tunables[G]]: [numbe
     laneChangeS: [1, 4, 0.1],
     autopilotResumeS: [3, 60, 1],
     parkDecel: [1.5, 5, 0.1],
+  },
+  light: {
+    lampStrength: [0, 4, 0.01],
+    headGlow: [0, 12, 0.1],
+    ambient: [0, 2, 0.01],
+    cabinFill: [0, 2, 0.01],
   },
   look: {
     exposure: [0.2, 3, 0.01],

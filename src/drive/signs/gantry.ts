@@ -5,7 +5,7 @@
  * and cloned into whichever tile holds a gantry.
  */
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three/webgpu';
-import { roadMat } from '../road/materials';
+import { plainSteel } from '../road/materials';
 import { LANE, laneCentre, MARGIN } from '../road/layout';
 import { GANTRY_PANELS, PANEL, panelTexture } from './panels';
 
@@ -20,22 +20,22 @@ export function buildGantry(): Group {
   const postTop = PANEL_BOTTOM + PANEL.height + 0.2;
 
   for (const x of [left, right]) {
-    const post = new Mesh(new BoxGeometry(0.45, postTop - 1.1, 0.45), roadMat.steel);
+    const post = new Mesh(new BoxGeometry(0.45, postTop - 1.1, 0.45), plainSteel);
     post.position.set(x, 1.1 + (postTop - 1.1) / 2, 0);
     g.add(post);
   }
   const span = right - left + 0.45;
-  const beam = new Mesh(new BoxGeometry(span, 0.9, 0.7), roadMat.steel);
+  const beam = new Mesh(new BoxGeometry(span, 0.9, 0.7), plainSteel);
   beam.position.set((left + right) / 2, PANEL_BOTTOM + 1.2, 0);
   g.add(beam);
-  const walkway = new Mesh(new BoxGeometry(span, 0.08, 0.9), roadMat.steel);
+  const walkway = new Mesh(new BoxGeometry(span, 0.08, 0.9), plainSteel);
   walkway.position.set((left + right) / 2, PANEL_BOTTOM - 0.15, -0.2);
   g.add(walkway);
 
   GANTRY_PANELS.forEach((spec, i) => {
     const x = laneCentre(i + 1);
     const y = PANEL_BOTTOM + PANEL.height / 2;
-    const back = new Mesh(new BoxGeometry(PANEL.width, PANEL.height, 0.08), roadMat.steel);
+    const back = new Mesh(new BoxGeometry(PANEL.width, PANEL.height, 0.08), plainSteel);
     back.position.set(x, y, 0.45);
     const face = new Mesh(new PlaneGeometry(PANEL.width, PANEL.height), new MeshBasicMaterial({ map: panelTexture(spec) }));
     face.name = `panel-${i + 1}`;

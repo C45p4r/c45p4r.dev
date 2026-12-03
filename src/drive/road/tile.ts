@@ -3,9 +3,10 @@
  * expansion joints and lamp posts, built in the tile's local frame.
  */
 import type { BufferGeometry, Matrix4 } from 'three/webgpu';
-import { TILE } from './centreline';
+import { frameAt, TILE } from './centreline';
 import { boxAt, Builder, type Section } from './builder';
-import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type Sequence } from './dressing';
+import { lampLight, type LampHead } from './lamps';
+import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type LampStyle, type Sequence } from './dressing';
 import { edges, LANE, laneCentre, loopS, MARGIN, MARKING, slipDrop, slipShift, SPLIT } from './layout';
 import type { RoadMaterial } from './materials';
 
@@ -14,6 +15,8 @@ const DECK = 1.2;
 const LIFT = 0.012;
 /** Marginal strip on the gore side of each deck once they've separated. */
 const GORE_MARGIN = 0.6;
+/** Widest gap between deck vertices across the road, so baked lamp pools stay round. */
+const DECK_CROSS_STEP = 1.5;
 
 /** Parapet section from its road-side foot, going outward over the top and down the deck fascia. */
 const PARAPET: Section = [
@@ -57,6 +60,25 @@ function decks(s: number, mid: number, dy = 0): Section[] {
   ];
 }
 
+/**
+ * Extra points across a deck section, so the baked lamp light has vertices to land
+ * on. Each gap is split by the count `mid` (the step's midpoint section) needs, so
+ * both ends of a step get the same number of points.
+ */
+function densify(sec: Section, mid: Section): Section {
+  if (sec.length !== mid.length) return sec;
+  const out: [number, number][] = [];
+  for (let i = 0; i < sec.length - 1; i++) {
+    const parts = Math.max(1, Math.ceil(Math.abs(mid[i + 1][0] - mid[i][0]) / DECK_CROSS_STEP));
+    for (let j = 0; j < parts; j++) {
+      const t = j / parts;
+      out.push([sec[i][0] + (sec[i + 1][0] - sec[i][0]) * t, sec[i][1] + (sec[i + 1][1] - sec[i][1]) * t]);
+    }
+  }
+  out.push([sec[sec.length - 1][0], sec[sec.length - 1][1]]);
+  return out;
+}
+
 type Parapet = { foot: (s: number) => number; base: (s: number) => number; outward: 1 | -1; onlySplit: boolean };
 
 const PARAPETS: Parapet[] = [
@@ -70,6 +92,38 @@ function parapetSection(p: Parapet, s: number): Section {
   const foot = p.foot(s);
   const base = p.base(s);
   return PARAPET.map(([a, y]) => [foot + p.outward * a, base + y] as const);
+}
+
+const LAMP = { height: 9, arm: 2.4 };
+
+type LampPost = { s: number; x: number; y: number; inward: number; style: LampStyle };
+
+/** Lamp posts on the outer parapets within [sA, sB), arms reaching over the road. */
+function lampPosts(sA: number, sB: number): LampPost[] {
+  const out: LampPost[] = [];
+  for (const [p, seq] of [
+    [PARAPETS[0], LAMPS_RIGHT],
+    [PARAPETS[1], LAMPS_LEFT],
+  ] as [Parapet, Sequence][]) {
+    for (const { s, n } of placements(seq, sA, sB)) {
+      out.push({ s, x: p.foot(s) + p.outward * 0.3, y: p.base(s) + PARAPET_TOP, inward: -p.outward, style: lampStyle(seq, n) });
+    }
+  }
+  return out;
+}
+
+/** Where each lit head's light leaves it, for baking. Reaches past the tile so pools continue across joins. */
+function lampHeads(s0: number, s1: number): LampHead[] {
+  return lampPosts(s0 - 45, s1 + 45)
+    .filter((l) => !l.style.out)
+    .map((l) => {
+      const f = frameAt(l.s);
+      const p = f.p
+        .clone()
+        .addScaledVector(f.r, l.x + l.inward * (LAMP.arm - 0.2))
+        .addScaledVector(f.u, l.y + LAMP.height - 0.3);
+      return { p, up: f.u.clone(), sodium: l.style.sodium };
+    });
 }
 
 /** A painted line centred on x(s), of width w, at height y(s). */
@@ -121,7 +175,10 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
   ] as const) {
     const mat = i === 0 ? 'asphalt' : 'deckUnder';
     for (const which of [0, 1]) {
-      b(mat).sweep(s0, s1, STEP, (s, mid) => decks(s, mid, dy)[which] ?? []);
+      b(mat).sweep(s0, s1, STEP, (s, mid) => {
+        const sec = decks(s, mid, dy)[which];
+        return sec ? densify(sec, decks(mid, mid, dy)[which]) : [];
+      });
     }
   }
 
@@ -207,28 +264,19 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
   }
 
   // Lamp posts on the outer parapets, arms reaching over the road.
-  const lamps: [Parapet, Sequence][] = [
-    [PARAPETS[0], LAMPS_RIGHT],
-    [PARAPETS[1], LAMPS_LEFT],
-  ];
-  for (const [p, seq] of lamps) {
-    for (const { s, n } of placements(seq, s0, s1)) {
-      const style = lampStyle(seq, n);
-      const x = p.foot(s) + p.outward * 0.3;
-      const y = p.base(s) + PARAPET_TOP;
-      const height = 9;
-      const arm = 2.4;
-      const inward = -p.outward;
-      b('steel').box(s, x, y, boxAt(0, height / 2, 0, 0.2, height, 0.2, style.lean));
-      b('steel').box(s, x, y, boxAt((inward * arm) / 2, height - 0.05, 0, arm, 0.12, 0.12, style.lean));
-      const head = style.out ? 'dark' : style.sodium ? 'sodium' : 'led';
-      b(head).box(s, x, y, boxAt(inward * (arm - 0.2), height - 0.2, 0, 0.7, 0.12, 0.3, style.lean));
-    }
+  for (const { s, x, y, inward, style } of lampPosts(s0, s1)) {
+    const { height, arm } = LAMP;
+    b('steel').box(s, x, y, boxAt(0, height / 2, 0, 0.2, height, 0.2, style.lean));
+    b('steel').box(s, x, y, boxAt((inward * arm) / 2, height - 0.05, 0, arm, 0.12, 0.12, style.lean));
+    const head = style.out ? 'dark' : style.sodium ? 'sodium' : 'led';
+    b(head).box(s, x, y, boxAt(inward * (arm - 0.2), height - 0.2, 0, 0.7, 0.12, 0.3, style.lean));
   }
 
+  // Lamp light baked onto everything the lamps can light (not the glowing heads themselves).
+  const light = lampLight(lampHeads(s0, s1));
   const out: TileGeometry = {};
   for (const [m, builder] of Object.entries(by) as [RoadMaterial, Builder][]) {
-    const g = builder.build();
+    const g = builder.build(m === 'sodium' || m === 'led' ? undefined : light);
     if (g) out[m] = g;
   }
   return out;

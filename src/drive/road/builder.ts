@@ -2,11 +2,24 @@
  * Builds road geometry in a tile's local frame. Points are made in world space from
  * the centreline (doubles), then moved into the tile frame, so the floats the GPU
  * sees stay small however far the drive has gone.
+ *
+ * Every vertex also gets:
+ * - `roadUv`: (metres right of the centreline, distance along the road mod 1000 m),
+ *   on swept surfaces, for the wet-road puddle pattern;
+ * - `lamp`, when built with a light function: the light the street lamps bake onto
+ *   it, sodium and LED kept apart so their colours and strength stay tunable.
  */
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three/webgpu';
+import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three/webgpu';
 import { frameAt, matrixAt, type Frame } from './centreline';
 
 export type Section = readonly (readonly [number, number])[];
+
+/** Baked lamp light at a world point with a world normal: [sodium, LED]. */
+export type LightFn = (p: Vector3, n: Vector3) => readonly [number, number];
+
+/** roadUv wraps its distance here (a seam in the fine puddle detail once a kilometre). */
+const UV_WRAP = 1000;
+const NO_UV = [0, 0] as const;
 
 const BOX = [
   [-1, -1, -1],
@@ -29,6 +42,8 @@ const BOX_FACES = [
 
 export class Builder {
   private pos: number[] = [];
+  private world: number[] = [];
+  private uvs: number[] = [];
   private readonly v = new Vector3();
   private readonly fa: Frame = { p: new Vector3(), t: new Vector3(), r: new Vector3(), u: new Vector3() };
   private readonly fb: Frame = { p: new Vector3(), t: new Vector3(), r: new Vector3(), u: new Vector3() };
@@ -37,18 +52,22 @@ export class Builder {
 
   constructor(private readonly toLocal: Matrix4) {}
 
-  private push(p: Vector3) {
+  private push(p: Vector3, uv: readonly [number, number]) {
+    this.world.push(p.x, p.y, p.z);
     this.v.copy(p).applyMatrix4(this.toLocal);
     this.pos.push(this.v.x, this.v.y, this.v.z);
+    this.uvs.push(uv[0], uv[1] % UV_WRAP);
   }
 
-  quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) {
-    this.push(a);
-    this.push(b);
-    this.push(c);
-    this.push(a);
-    this.push(c);
-    this.push(d);
+  /** A quad, optionally with road coordinates (x, s) at its corners. */
+  quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, uv?: readonly (readonly [number, number])[]) {
+    const [ua, ub, uc, ud] = uv ?? [NO_UV, NO_UV, NO_UV, NO_UV];
+    this.push(a, ua);
+    this.push(b, ub);
+    this.push(c, uc);
+    this.push(a, ua);
+    this.push(c, uc);
+    this.push(d, ud);
   }
 
   private place(f: Frame, sec: Section, out: Vector3[]) {
@@ -74,7 +93,14 @@ export class Builder {
       if (a.length < 2 || a.length !== b.length) continue;
       this.place(frameAt(s0, this.fa), a, this.pa);
       this.place(frameAt(s1, this.fb), b, this.pb);
-      for (let j = 0; j < a.length - 1; j++) this.quad(this.pa[j], this.pb[j], this.pb[j + 1], this.pa[j + 1]);
+      for (let j = 0; j < a.length - 1; j++) {
+        this.quad(this.pa[j], this.pb[j], this.pb[j + 1], this.pa[j + 1], [
+          [a[j][0], s0],
+          [b[j][0], s1],
+          [b[j + 1][0], s1],
+          [a[j + 1][0], s0],
+        ]);
+      }
     }
   }
 
@@ -84,7 +110,13 @@ export class Builder {
       const f = frameAt(s, this.fa);
       return f.p.clone().addScaledVector(f.r, x).addScaledVector(f.u, y);
     });
-    this.quad(pts[0], pts[1], pts[2], pts[3]);
+    this.quad(
+      pts[0],
+      pts[1],
+      pts[2],
+      pts[3],
+      c.map(([s, x]) => [x, s] as const),
+    );
   }
 
   /**
@@ -97,11 +129,28 @@ export class Builder {
     for (const [i, j, k, l] of BOX_FACES) this.quad(c[i], c[j], c[k], c[l]);
   }
 
-  build(): BufferGeometry | null {
+  build(light?: LightFn): BufferGeometry | null {
     if (!this.pos.length) return null;
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('roadUv', new Float32BufferAttribute(this.uvs, 2));
     g.computeVertexNormals();
+    if (light) {
+      // The tile frame is rigid, so its rotation takes local normals back to world.
+      const toWorld = new Matrix3().setFromMatrix4(this.toLocal.clone().invert());
+      const normals = g.getAttribute('normal');
+      const out = new Float32Array((this.pos.length / 3) * 2);
+      const p = new Vector3();
+      const n = new Vector3();
+      for (let i = 0; i < out.length / 2; i++) {
+        p.fromArray(this.world, i * 3);
+        n.fromBufferAttribute(normals, i).applyMatrix3(toWorld);
+        const [sodium, led] = light(p, n);
+        out[i * 2] = sodium;
+        out[i * 2 + 1] = led;
+      }
+      g.setAttribute('lamp', new Float32BufferAttribute(out, 2));
+    }
     g.computeBoundingSphere();
     return g;
   }

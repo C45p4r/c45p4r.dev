@@ -10,6 +10,7 @@ import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
+import { NightLighting } from './look/NightLighting';
 import { Post } from './look/Post';
 import { Treadmill } from './road/Treadmill';
 import { VisorLinks } from './cabin/VisorLinks';
@@ -108,17 +109,6 @@ function Probe() {
   return null;
 }
 
-/** Greybox lighting: readable clay-like forms for layout review, not the night look. */
-function Lighting() {
-  return (
-    <>
-      <hemisphereLight args={['#9aa2bb', '#3a3a42', 2.2]} />
-      <directionalLight position={[-2, 3, -4]} intensity={1.8} />
-      <directionalLight position={[3, 1.5, 2]} intensity={0.35} />
-    </>
-  );
-}
-
 export default function DriveCanvas() {
   return (
     <Canvas
@@ -134,7 +124,7 @@ export default function DriveCanvas() {
       <Driving />
       <DriverCamera />
       <Quality />
-      <Lighting />
+      <NightLighting />
       <Treadmill />
       <Blockout />
       <VisorLinks />
