@@ -14,12 +14,16 @@ import { mat } from './materials';
 import { Meshes, type MeshSpec } from './parts';
 import { at, circle, Face, metres, outline, rect, roundRect } from './trace';
 
-/** A cylinder standing on a face at a photo pixel (knobs, the drive-mode dial). */
+/**
+ * A knob or dial whose top face sits on the traced pixel, `lift` off the face, with
+ * its body sunk into the panel below (the photo shows the top, not the base).
+ */
 function knob(face: Face, px: number, py: number, rPx: number, height: number, lift = 0) {
   const depth = face.project(px, py).length();
   const r = metres(rPx, depth);
   const g = new CylinderGeometry(r, r * 1.04, height, 32);
-  g.applyMatrix4(new Matrix4().copy(face.uprightMatrix).setPosition(face.pointAt(px, py, lift + height / 2)));
+  const centre = face.rayAt(px, py, lift).addScaledVector(face.normal, -height / 2);
+  g.applyMatrix4(new Matrix4().copy(face.uprightMatrix).setPosition(centre));
   return g;
 }
 
@@ -47,8 +51,8 @@ function build(): MeshSpec[] {
     add('audio-button', consoleUpper.slab(roundRect(x0, 580, x1 - x0, 10, 2), 0.004, 0.012), mat.button);
   }
   add('audio-display', consoleUpper.slab(roundRect(282, 603, 52, 14, 3), 0.002, 0.012), mat.readout);
-  add('audio-knob', knob(consoleUpper, 258, 610, 10, 0.016, 0.012), mat.button);
-  add('audio-knob', knob(consoleUpper, 356, 610, 10, 0.016, 0.012), mat.button);
+  add('audio-knob', knob(consoleUpper, 258, 610, 10, 0.03, 0.022), mat.button);
+  add('audio-knob', knob(consoleUpper, 356, 610, 10, 0.03, 0.022), mat.button);
 
   // Shift gate, lever and P switch.
   add('shift-gate', consoleUpper.slab(roundRect(394, 618, 40, 34, 4), 0.008), mat.panel);
@@ -69,7 +73,7 @@ function build(): MeshSpec[] {
 
   // Drive-mode row.
   add('mode-panel', consoleMode.slab(outline('M244 636 L460 632 L452 706 L228 712 Z'), 0.01), mat.panel);
-  add('drive-mode-dial', knob(consoleMode, 301, 671, 25, 0.026, 0.01), mat.silver);
+  add('drive-mode-dial', knob(consoleMode, 301, 671, 25, 0.04, 0.022), mat.silver);
   add('eco-button', consoleMode.slab(roundRect(250, 666, 20, 18, 3), 0.006, 0.01), mat.button);
   add('ev-button', consoleMode.slab(roundRect(332, 668, 24, 20, 3), 0.006, 0.01), mat.button);
   add('sport-button', consoleMode.slab(roundRect(332, 646, 24, 14, 3), 0.005, 0.01), mat.button);
@@ -83,7 +87,9 @@ function build(): MeshSpec[] {
   const mouse = new CapsuleGeometry(0.022, 0.03, 6, 16);
   mouse.scale(1, 1, 0.55);
   mouse.rotateZ(Math.PI / 2);
-  mouse.applyMatrix4(new Matrix4().copy(armrest.uprightMatrix).setPosition(armrest.pointAt(298, 720, 0.02)));
+  // Seated so its top (not its middle) lands on the traced spot.
+  const mouseTop = armrest.rayAt(298, 722, 0.024).addScaledVector(armrest.normal, -0.022);
+  mouse.applyMatrix4(new Matrix4().copy(armrest.uprightMatrix).setPosition(mouseTop));
   add('remote-touch', mouse, mat.button);
 
   return out;

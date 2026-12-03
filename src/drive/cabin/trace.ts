@@ -96,6 +96,17 @@ export class Face {
     return d.multiplyScalar(t);
   }
 
+  /**
+   * Where the ray through (px, py) meets this face moved `lift` along its normal: the
+   * spot for the top of a raised part (a knob's cap) that should land on its traced
+   * pixel. `pointAt` lifts after projecting, which shifts the part on screen.
+   */
+  rayAt(px: number, py: number, lift: number, out = new Vector3()): Vector3 {
+    const d = ray(px, py, out);
+    const t = (this.point.dot(this.normal) + lift) / d.dot(this.normal);
+    return d.multiplyScalar(t);
+  }
+
   /** A point on the face, lifted `lift` metres along the normal. */
   pointAt(px: number, py: number, lift = 0): Vector3 {
     return this.project(px, py).addScaledVector(this.normal, lift);
