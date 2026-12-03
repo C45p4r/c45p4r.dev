@@ -10,6 +10,7 @@ import { Dash } from './Dash';
 import { Door } from './Door';
 import { Overhead } from './Overhead';
 import { RightVent } from './RightVent';
+import { Wheel } from './Wheel';
 
 export function Blockout() {
   return (
@@ -21,6 +22,7 @@ export function Blockout() {
       <Console />
       <Door />
       <Overhead />
+      <Wheel />
     </group>
   );
 }
