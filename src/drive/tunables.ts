@@ -22,11 +22,8 @@ export const DEFAULTS = {
   motion: {
     /** Road-texture micro-vibration amplitude in millimetres (kept under 1 mm). */
     vibrationMm: 0.6,
-    /** Expansion-joint thump: peak vertical dip in millimetres. */
+    /** Expansion-joint thump: peak vertical dip in millimetres (joints every 40 ± 8 m, set in road/dressing.ts). */
     thumpMm: 6,
-    /** Expansion-joint spacing range in metres (random within it). */
-    jointMinM: 32,
-    jointMaxM: 48,
     /** Seconds for the view to catch up with the road's pitch, yaw and bank. */
     followLagS: 0.35,
     /** Extra yaw toward the new lane during a lane change, in degrees. */
@@ -68,8 +65,6 @@ export const RANGES: { [G in keyof Tunables]: { [K in keyof Tunables[G]]: [numbe
   motion: {
     vibrationMm: [0, 1, 0.05],
     thumpMm: [0, 15, 0.5],
-    jointMinM: [20, 60, 1],
-    jointMaxM: [20, 60, 1],
     followLagS: [0.05, 1.5, 0.01],
     laneLookDeg: [0, 5, 0.1],
   },
