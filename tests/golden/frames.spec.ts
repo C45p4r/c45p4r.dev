@@ -7,15 +7,15 @@
  *   width of where T_12831 has them, and, if public/_ref/T_12831.jpg is present, an
  *   overlay of the press photo is saved to test-results/overlay/ (never committed).
  *
- * Frames 4 (lane change into Work) and 5 (parked, Work on the HUD) join at the next
- * checkpoints.
+ * Frames: 3 (gantry 150 m ahead), 3b (40 m), 4 (halfway through a lane change into
+ * Work). Frame 5 (parked, Work on the HUD) joins at checkpoint 3.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEED = 1997;
 const TIERS = ['high', 'medium'] as const;
-const FRAMES = ['3', '3b'] as const;
+const FRAMES = ['3', '3b', '4'] as const;
 const PHOTO = { width: 1344, cx: 672, cy: 448, lensShiftY: 0.0622 };
 const REF = 'public/_ref/T_12831.jpg';
 
