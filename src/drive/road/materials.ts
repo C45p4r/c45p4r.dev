@@ -1,11 +1,12 @@
 /**
  * Road materials: matte greybox values lit by the street lamps baked into each
  * tile (the `lamp` vertex attribute, see lamps.ts) on top of the faint night
- * ambient, plus glowing lamp heads bright enough to bloom. Double-sided so swept
- * surfaces never vanish from behind.
+ * ambient, plus glowing lamp heads bright enough to bloom. The deck and its paint
+ * are wet (look/wet.ts). Double-sided so swept surfaces never vanish from behind.
  */
 import { Color, DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, materialColor, uniform } from 'three/tsl';
+import { wetSurface } from '../look/wet';
 
 /** Lamp colours and strengths, refreshed from the `light` tunables every frame. */
 export const lamps = {
@@ -25,6 +26,15 @@ const lit = (hex: string, roughness = 0.95) => {
   return m;
 };
 
+/** A road surface just after rain: see look/wet.ts. */
+const wetLit = (hex: string, gloss: number) => {
+  const m = new MeshStandardNodeMaterial({ color: new Color(hex), roughness: 0.95, metalness: 0, side: DoubleSide });
+  const w = wetSurface(lampLight, gloss);
+  m.colorNode = w.color;
+  m.emissiveNode = w.emissive;
+  return m;
+};
+
 const glow = (hex: string) => {
   const m = new MeshBasicNodeMaterial();
   m.colorNode = uniform(new Color(hex)).mul(lamps.headGlow);
@@ -32,9 +42,10 @@ const glow = (hex: string) => {
 };
 
 export const roadMat = {
-  asphalt: lit('#2e2f35'),
-  marking: lit('#c9c9c2', 0.8),
+  asphalt: wetLit('#2e2f35', 1),
+  marking: wetLit('#c9c9c2', 0.5),
   concrete: lit('#77767a'),
+  fascia: lit('#77767a'),
   deckUnder: lit('#34353a'),
   steel: lit('#5d6067', 0.7),
   dark: lit('#141418'),

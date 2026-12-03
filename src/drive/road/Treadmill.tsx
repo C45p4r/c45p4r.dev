@@ -15,6 +15,10 @@ import { matrixAt, releaseTilesBefore, TILE } from './centreline';
 import { GANTRY_S, LOOP } from './layout';
 import { roadMat, type RoadMaterial } from './materials';
 import { buildTile } from './tile';
+import { REFLECT } from '../look/wet';
+
+/** What shows in the wet road: the bright and the tall, not the road surface itself. */
+const REFLECTS = new Set<RoadMaterial>(['sodium', 'led', 'concrete', 'steel', 'cushion']);
 
 const BEHIND = 1;
 const AHEAD = 5;
@@ -32,6 +36,7 @@ function makeTile(k: number, gantry: Group): Tile {
     const mesh = new Mesh(g, roadMat[m]);
     mesh.name = m;
     mesh.matrixAutoUpdate = false;
+    if (REFLECTS.has(m)) mesh.layers.enable(REFLECT);
     group.add(mesh);
   }
   // The gantry, if this tile holds one.
@@ -41,6 +46,7 @@ function makeTile(k: number, gantry: Group): Tile {
     const g = gantry.clone();
     g.matrix.copy(toLocal).multiply(matrixAt(gs, 0, 0));
     g.matrixAutoUpdate = false;
+    g.traverse((o) => o.layers.enable(REFLECT));
     group.add(g);
   }
   return { k, group, world };

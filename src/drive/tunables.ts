@@ -54,6 +54,18 @@ export const DEFAULTS = {
     /** Cool city glow coming in through the windscreen onto the cabin. */
     cabinFill: 0.8,
   },
+  wet: {
+    /** How wet the road is (0 dry, 1 just after rain). */
+    wetness: 1,
+    /** How much of the road lies in puddles (0 to 1). */
+    puddles: 0.35,
+    /** Strength of the reflections in the road. */
+    reflection: 1,
+    /** How far reflections stretch into streaks, as a fraction of the frame height (less in puddles). */
+    streak: 0.07,
+    /** Sideways wobble of the reflections from the uneven surface. */
+    ripple: 0.003,
+  },
   look: {
     /** Exposure before tone mapping. */
     exposure: 1,
@@ -89,7 +101,9 @@ function clone<T>(value: T): T {
 export const tune: Tunables = clone(DEFAULTS);
 
 /** Slider ranges for the panel (min, max, step), keyed like DEFAULTS. */
-export const RANGES: { [G in keyof Tunables]: { [K in keyof Tunables[G]]: [number, number, number] } } = {
+export const RANGES: {
+  [G in keyof Tunables]: { [K in keyof Tunables[G]]: [number, number, number] };
+} = {
   camera: {
     hfov: [60, 100, 0.1],
     pitch: [-20, 0, 0.1],
@@ -118,6 +132,13 @@ export const RANGES: { [G in keyof Tunables]: { [K in keyof Tunables[G]]: [numbe
     headGlow: [0, 12, 0.1],
     ambient: [0, 2, 0.01],
     cabinFill: [0, 2, 0.01],
+  },
+  wet: {
+    wetness: [0, 1, 0.01],
+    puddles: [0, 1, 0.01],
+    reflection: [0, 3, 0.01],
+    streak: [0, 0.2, 0.001],
+    ripple: [0, 0.02, 0.0005],
   },
   look: {
     exposure: [0.2, 3, 0.01],

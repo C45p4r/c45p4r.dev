@@ -12,6 +12,7 @@ import { at } from './cabin/trace';
 import { Driving } from './Driving';
 import { NightLighting } from './look/NightLighting';
 import { Post } from './look/Post';
+import { WetRoad } from './look/WetRoad';
 import { Treadmill } from './road/Treadmill';
 import { VisorLinks } from './cabin/VisorLinks';
 import { visorShapes } from './dev/visorShapes';
@@ -126,6 +127,7 @@ export default function DriveCanvas() {
       <Quality />
       <NightLighting />
       <Treadmill />
+      <WetRoad />
       <Blockout />
       <VisorLinks />
       <Post />

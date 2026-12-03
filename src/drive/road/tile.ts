@@ -29,6 +29,8 @@ const PARAPET: Section = [
   [-0.4, -DECK - 0.1],
 ];
 const PARAPET_TOP = 1.1;
+/** How many PARAPET points are above the deck. */
+const PARAPET_ABOVE = 5;
 
 function joined(s: number) {
   return edges(s).separation < SPLIT.goreDeck;
@@ -185,7 +187,12 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
   // Parapets: the outer pair always, the gore pair once the decks have separated.
   for (const p of PARAPETS) {
     const ranges = p.onlySplit ? spans(s0, s1, (s) => !joined(s)) : [[s0, s1] as [number, number]];
-    for (const [a, c] of ranges) b('concrete').sweep(a, c, STEP, (s) => parapetSection(p, s));
+    for (const [a, c] of ranges) {
+      // Above the deck, and the fascia down its outer side (apart, so the wet-road
+      // reflection can leave out everything below the road surface).
+      b('concrete').sweep(a, c, STEP, (s) => parapetSection(p, s).slice(0, PARAPET_ABOVE));
+      b('fascia').sweep(a, c, STEP, (s) => parapetSection(p, s).slice(PARAPET_ABOVE - 1));
+    }
   }
 
   // Drainage slots at the foot of the outer parapets.
