@@ -1,0 +1,56 @@
+---
+// The control strip on the passenger side of the dash. M1 has one control:
+// Simple view (the still frame and plain pages) versus the 3D drive.
+---
+<div class="controls" transition:persist="controls">
+  <button type="button" class="control" data-view-toggle aria-pressed="false">Simple view</button>
+</div>
+
+<script>
+  import { $view, chooseView } from '../drive/state';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-view-toggle]');
+  if (button) {
+    $view.subscribe((view) => button.setAttribute('aria-pressed', String(view === 'simple')));
+    button.addEventListener('click', () => chooseView($view.get() === 'simple' ? 'drive' : 'simple'));
+  }
+</script>
+
+<style>
+  .controls {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+  .control {
+    font: inherit;
+    font-size: 0.8125rem;
+    padding: 0.4em 0.85em 0.4em 0.7em;
+    border-radius: 999px;
+    border: 1px solid rgba(159, 214, 255, 0.35);
+    background: rgba(7, 10, 28, 0.72);
+    color: var(--hud-soft);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .control::before {
+    content: '';
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+  }
+  .control[aria-pressed='true']::before {
+    background: var(--hud);
+    border-color: var(--hud);
+    box-shadow: 0 0 6px var(--hud);
+  }
+  .control:hover {
+    border-color: var(--hud);
+  }
+</style>

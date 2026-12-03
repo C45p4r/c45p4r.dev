@@ -1,0 +1,26 @@
+---
+// The still night frame of the cabin (generated from the cockpit trace by
+// scripts/lite-poster.py). It is the first paint for everyone, stays as the
+// backdrop in Simple view, and fades out once the 3D drive draws its first frame.
+---
+<img class="lite-poster" src="/lite-poster.svg" alt="" width="1440" height="900" decoding="async" fetchpriority="high" />
+
+<style is:global>
+  .lite-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 45%;
+    transition: opacity 600ms ease;
+  }
+  html[data-view='drive'][data-drive='live'] .lite-poster {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lite-poster {
+      transition: none;
+    }
+  }
+</style>

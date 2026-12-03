@@ -11,3 +11,8 @@ worker-configuration.d.ts
 # Editorial-only reference photos (never commit)
 docs/refs/local/
 public/_ref/
+
+# Playwright output (MCP screenshots, test runs)
+.playwright-mcp/
+test-results/
+playwright-report/

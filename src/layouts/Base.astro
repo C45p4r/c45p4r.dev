@@ -1,4 +1,9 @@
 ---
+import { ClientRouter } from 'astro:transitions';
+import Drive from '../drive/Drive';
+import LitePoster from '../components/LitePoster.astro';
+import ViewToggle from '../components/ViewToggle.astro';
+
 interface Props {
   title?: string;
   description?: string;
@@ -6,27 +11,132 @@ interface Props {
 const { title = 'c45p4r.dev', description = 'Portfolio of Caspar — AI engineer.' } = Astro.props;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-view="drive" data-drive="loading">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070A1C" />
     <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="/lite-poster.svg" type="image/svg+xml" />
+    <!--
+      Pick the view before first paint: Simple view for a remembered choice, reduced
+      motion, or a portrait phone; otherwise the drive (the island may still fall back
+      if the browser has neither WebGPU nor WebGL 2). ?view=simple|drive overrides.
+    -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let choice = null;
+        try { choice = localStorage.getItem('c45p4r:view'); } catch {}
+        const asked = new URLSearchParams(location.search).get('view');
+        if (asked === 'simple' || asked === 'drive') choice = asked;
+        let view = 'drive', reason = '';
+        if (choice === 'simple') { view = 'simple'; reason = 'chosen'; }
+        else if (choice !== 'drive') {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view = 'simple'; reason = 'reduced-motion'; }
+          else if (matchMedia('(max-width: 767px) and (orientation: portrait)').matches) { view = 'simple'; reason = 'phone'; }
+        }
+        root.dataset.view = view;
+        root.dataset.viewReason = reason;
+      })();
+    </script>
+    <ClientRouter />
   </head>
   <body>
-    <slot />
+    <a class="skip-link" href="#content">Skip to content</a>
+    <div class="stage" transition:persist="stage" aria-hidden="true">
+      <LitePoster />
+      <Drive client:only="react" />
+    </div>
+    <ViewToggle />
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
   </body>
 </html>
 
 <style is:global>
-  :root { color-scheme: dark light; }
-  html, body { margin: 0; height: 100%; }
+  :root {
+    --night: #070a1c;
+    --hud: #22b8ff;
+    --hud-soft: #9fd6ff;
+    --sodium: #ffc21a;
+    --interior-red: #7a1218;
+    --paper: #efe8d8;
+    --ink: #e8e6f0;
+    /* Driver camera at its default tune: optical centre and focal length in viewport units.
+       The island overwrites these from the live camera. */
+    --cx: 50vw;
+    --cy: calc(50vh + 6.22vh);
+    --f: 60.66vw;
+    color-scheme: dark;
+  }
+  html,
   body {
-    display: grid;
-    place-items: center;
-    background: #0b0b0c;
-    color: #ededed;
-    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    margin: 0;
+    height: 100%;
+    background: var(--night);
+    color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  body {
+    overflow: hidden;
+  }
+  html[data-view='simple'] body {
+    overflow: auto;
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .drive-canvas {
+    position: absolute !important;
+    inset: 0;
+  }
+  html[data-view='simple'] .drive-canvas {
+    display: none;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    pointer-events: none;
+  }
+  main > * {
+    pointer-events: auto;
+  }
+  main:focus {
+    outline: none;
+  }
+
+  .skip-link {
+    position: fixed;
+    left: 16px;
+    top: 12px;
+    z-index: 20;
+    padding: 0.45em 0.9em;
+    border-radius: 6px;
+    background: rgba(7, 10, 28, 0.92);
+    border: 1px solid var(--hud);
+    color: var(--hud-soft);
+    text-decoration: none;
+    transform: translateY(-160%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+    outline: 2px solid var(--hud);
+    outline-offset: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--hud);
+    outline-offset: 3px;
   }
 </style>
