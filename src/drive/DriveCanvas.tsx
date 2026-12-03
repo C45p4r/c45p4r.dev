@@ -7,6 +7,7 @@ import { useStore } from '@nanostores/react';
 import { useEffect, useRef } from 'react';
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
+import { Blockout } from './cabin/Blockout';
 import { $driveLive, $renderInfo } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 import { tune } from './tunables';
@@ -62,7 +63,7 @@ function Quality() {
 function Lighting() {
   return (
     <>
-      <hemisphereLight args={['#8b93ad', '#1c1c22', 1.6]} />
+      <hemisphereLight args={['#9aa2bb', '#3a3a42', 2.2]} />
       <directionalLight position={[-2, 3, -4]} intensity={1.8} />
       <directionalLight position={[3, 1.5, 2]} intensity={0.35} />
     </>
@@ -74,7 +75,7 @@ function Ground() {
   return (
     <mesh rotation-x={-Math.PI / 2} position-y={-tune.camera.eyeHeight}>
       <planeGeometry args={[6000, 6000]} />
-      <meshStandardMaterial color="#26282f" roughness={1} />
+      <meshStandardMaterial color="#121419" roughness={1} />
     </mesh>
   );
 }
@@ -93,6 +94,7 @@ export default function DriveCanvas() {
       <Quality />
       <Lighting />
       <Ground />
+      <Blockout />
       <FirstFrame />
     </Canvas>
   );
