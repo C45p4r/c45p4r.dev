@@ -5,8 +5,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { $view, fallBackToSimple } from './state';
+import { loadSceneFonts } from './fonts';
 
-const DriveCanvas = lazy(() => import('./DriveCanvas'));
+// The scene's canvas textures need their fonts, so both load together.
+const DriveCanvas = lazy(() => Promise.all([import('./DriveCanvas'), loadSceneFonts()]).then(([m]) => m));
 
 /** WebGPURenderer needs WebGPU, or WebGL 2 for its automatic fallback. */
 function canRender3D(): boolean {

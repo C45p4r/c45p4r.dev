@@ -10,6 +10,7 @@
  */
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu';
 import type { DriveMode, Gear } from '../state';
+import { SIGN_LATIN } from '../fonts';
 
 export const CLUSTER_RECT = { x0: 545, y0: 335, x1: 885, y1: 470 } as const;
 const S = 3;
@@ -31,7 +32,7 @@ export type ClusterState = {
   signal: 'none' | 'left' | 'right';
 };
 
-const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONT = SIGN_LATIN;
 
 export class ClusterTexture {
   readonly canvas = document.createElement('canvas');

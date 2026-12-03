@@ -4,11 +4,11 @@
  * number white on a black plate, the route number black on a yellow shield, and a
  * down arrow over the lane.
  *
- * Fonts: the Transport typeface isn't licensed yet, so these use the platform's
- * Helvetica/Arial and PingFang HK/Microsoft JhengHei as stand-ins (nothing is shipped).
- * Swap in an open font with a CREDITS.md entry once it's chosen.
+ * Fonts: "Inter Sign" stands in for the Transport face (Inter with its tailed l)
+ * and "Noto Sans TC Sign" for the Chinese; both are self-hosted OFL subsets (fonts.ts).
  */
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu';
+import { SIGN_CJK, SIGN_LATIN } from '../fonts';
 
 export const PANEL = { width: 3.3, height: 2.4 } as const;
 const PX = 160;
@@ -16,8 +16,8 @@ const W = Math.round(PANEL.width * PX);
 const H = Math.round(PANEL.height * PX);
 
 export const EXPRESSWAY_GREEN = '#00703C';
-const LATIN = '"Transport", "Helvetica Neue", Helvetica, Arial, sans-serif';
-const CJK = '"PingFang HK", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+const LATIN = SIGN_LATIN;
+const CJK = SIGN_CJK;
 
 export type PanelSpec = {
   english: string;
