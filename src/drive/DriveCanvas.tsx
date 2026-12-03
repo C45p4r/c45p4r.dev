@@ -2,10 +2,14 @@
  * The 3D drive: one canvas, one WebGPURenderer (WebGL 2 fallback), loaded after
  * first paint by Drive.tsx. Everything under here is in the lazy scene chunk.
  */
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useStore } from '@nanostores/react';
 import { useEffect, useRef } from 'react';
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
+import { DriverCamera } from './camera/DriverCamera';
 import { $driveLive, $renderInfo } from './state';
+import { pixelRatioFor, TierGovernor } from './tier';
+import { tune } from './tunables';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
 type RendererProps = { canvas: unknown };
@@ -16,6 +20,8 @@ async function createRenderer({ canvas }: RendererProps) {
     canvas: canvas as HTMLCanvasElement,
     antialias: true,
     powerPreference: 'high-performance',
+    // The eye is centimetres from the wheel and kilometres from the skyline.
+    reversedDepthBuffer: true,
     forceWebGL,
   });
   await renderer.init();
@@ -36,6 +42,43 @@ function FirstFrame() {
   return null;
 }
 
+/** Applies the quality tier's render resolution and steps down when over budget. */
+function Quality() {
+  const tier = useStore($renderInfo, { keys: ['tier'] }).tier;
+  const setDpr = useThree((s) => s.setDpr);
+  const governor = useRef<TierGovernor>(null);
+  useEffect(() => {
+    governor.current = new TierGovernor();
+    governor.current.start();
+  }, []);
+  useEffect(() => setDpr(pixelRatioFor(tier)), [tier, setDpr]);
+  useFrame((_, dt) => {
+    governor.current?.sample(dt);
+  });
+  return null;
+}
+
+/** Greybox lighting: readable clay-like forms for layout review, not the night look. */
+function Lighting() {
+  return (
+    <>
+      <hemisphereLight args={['#8b93ad', '#1c1c22', 1.6]} />
+      <directionalLight position={[-2, 3, -4]} intensity={1.8} />
+      <directionalLight position={[3, 1.5, 2]} intensity={0.35} />
+    </>
+  );
+}
+
+/** Stand-in ground until the road treadmill lands (checkpoint 2). */
+function Ground() {
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={-tune.camera.eyeHeight}>
+      <planeGeometry args={[6000, 6000]} />
+      <meshStandardMaterial color="#26282f" roughness={1} />
+    </mesh>
+  );
+}
+
 export default function DriveCanvas() {
   return (
     <Canvas
@@ -46,6 +89,10 @@ export default function DriveCanvas() {
       aria-hidden="true"
     >
       <color attach="background" args={['#070A1C']} />
+      <DriverCamera />
+      <Quality />
+      <Lighting />
+      <Ground />
       <FirstFrame />
     </Canvas>
   );

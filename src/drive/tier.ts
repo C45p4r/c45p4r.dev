@@ -40,7 +40,8 @@ export class TierGovernor {
   private interval = 1 / 60;
   private samples: number[] = [];
 
-  constructor() {
+  /** Call once the scene is mounted (not during render: it writes to a store). */
+  start() {
     $renderInfo.setKey('tier', this.forced ?? 'high');
   }
 
