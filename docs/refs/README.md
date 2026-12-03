@@ -31,6 +31,20 @@ These photos are for **editorial use only**. Don't commit them or ship them. For
 
 The photographed car isn't an F Sport: it has cream trim, a different wheel badge and a light headliner. Caspar's car is the F Sport with the Black/Red interior. Keep the photo's geometry and swap in his trim.
 
+## The Island Eastern Corridor: public photos (links only)
+
+For the look and the road furniture. Don't download or commit them; anything used as a texture needs its own licence check and a `CREDITS.md` entry. Some show people, so never trace or use those.
+
+| Link | What it shows |
+| --- | --- |
+| [Commons: Island Eastern Corridor](https://commons.wikimedia.org/wiki/Category:Island_Eastern_Corridor) | The whole category, with sub-categories by year |
+| [Island Eastern Corridor at night](https://commons.wikimedia.org/wiki/File:Island_Eastern_Corridor_at_night_(revised).jpg) | Near Tai Koo Shing, February 2015: the deck, lamps and towers at night |
+| [Citybus 619 views, dusk](https://commons.wikimedia.org/wiki/Category:Citybus_Route_619_-_Views_from_Island_Eastern_Corridor) | From a bus on the deck at about 6 pm, June 2020, toward Causeway Bay: gantries, parapets, lamps, markings |
+| [Citybus 788 views](https://commons.wikimedia.org/wiki/Category:Citybus_Route_788_-_Views_from_Island_Eastern_Corridor) | From a bus on the deck, July 2020, by day: barrier and lamp-post spacing, signs |
+| [North Point, Java Road, evening](https://commons.wikimedia.org/wiki/File:HK_North_Point_%E6%B8%A3%E8%8F%AF%E9%81%93_222_Java_Road_%E6%B5%B7%E9%97%9C%E7%B8%BD%E9%83%A8%E5%A4%A7%E6%A8%93_Customs_HQ_Building_n_Street_lamps_Road_bridge_Sept-2011_evening.jpg) | The viaduct and its street lamps from below, September 2011 |
+| [Highways Department photo album](https://www.hyd.gov.hk/40A/OnlinePhotoAlbum/20/) | Highways Department archive photos of the corridor |
+| [Wikipedia: Island Eastern Corridor](https://en.wikipedia.org/wiki/Island_Eastern_Corridor) | Route, history and layout |
+
 ## Transport Department: *Transport Planning & Design Manual*, Vol. 3
 
 Signs and road markings. Current edition (August 2026): [V3_08_2026.pdf](https://www.td.gov.hk/filemanager/en/content_5055/V3_08_2026.pdf), 38.4 MB, listed on the [TPDM page](https://www.td.gov.hk/en/publications_and_press_releases/publications/tpdm/index.html). A local copy sits in `docs/refs/local/tpdm/` (gitignored); don't commit it.
@@ -51,5 +65,5 @@ Not stated in Vol. 3, so taken from its drawings or still open: the chevron stri
 ## Still wanted
 
 - Caspar's own photos of his car: the centre panel straight on, the cluster at night in each mode, the phone mount.
-- Night photos and dashcam stills of the IEC westbound: gantries, lane splits, barriers, the skyline ahead.
+- Night dashcam footage of the IEC westbound (none found under an open licence): gantries, lane splits, barriers, the skyline ahead.
 - Font licences: the Transport typeface family and the Chinese face.
