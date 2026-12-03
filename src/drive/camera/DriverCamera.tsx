@@ -7,7 +7,7 @@
  * by the world and by `cameraMotion`, which the drive simulation writes into.
  */
 import { useFrame, useThree } from '@react-three/fiber';
-import { useLayoutEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { MathUtils } from 'three/webgpu';
 import { tune } from '../tunables';
 import { DriverPerspectiveCamera } from './projection';
@@ -34,6 +34,14 @@ export function DriverCamera() {
     set({ camera });
     return () => set({ camera: previous });
   }, [camera, get, set]);
+
+  // The client router swaps <html>'s attributes (inline style included) on every page
+  // change, which drops the lens variables; put them back.
+  useEffect(() => {
+    const republish = () => camera.frameW && publishLens(camera);
+    document.addEventListener('astro:after-swap', republish);
+    return () => document.removeEventListener('astro:after-swap', republish);
+  }, [camera]);
 
   useFrame((state) => {
     const { width, height } = state.size;

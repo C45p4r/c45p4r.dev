@@ -6,7 +6,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { MeshBasicMaterial } from 'three/webgpu';
-import { $drive } from '../state';
+import { $drive, $page, LANE_PAGES } from '../state';
 import { CLUSTER_RECT, ClusterTexture, type ClusterState } from './clusterTexture';
 import { faces } from './faces';
 import { mat } from './materials';
@@ -55,16 +55,18 @@ export function Cluster() {
     if (now - lastDraw < 1 / 20) return;
     lastDraw = now;
     const d = $drive.get();
-    const lane = d.lane === 5 ? 'THROUGH LANE' : `LANE ${d.lane}`;
+    const lanePage = d.lane === 5 ? '' : LANE_PAGES[d.lane].toUpperCase();
+    const lane = d.lane === 5 ? 'THROUGH LANE' : `${lanePage} LANE`;
+    let status = d.gantryMetres >= 0 ? `GANTRY ${Math.round(d.gantryMetres / 10) * 10} m · ${lane}` : lane;
+    if (d.phase === 'exiting') status = `EXIT · ${lanePage}`;
+    else if (d.phase === 'parked') status = `PARKED · ${$page.get().toUpperCase()}`;
     display.draw({
       speedKmh: d.speedKmh,
       gear: d.gear,
       mode: d.mode,
       hybrid: clusterExtras.hybrid,
       fuel: 0.68,
-      midLine:
-        clusterExtras.midLine ||
-        (d.gantryMetres >= 0 ? `GANTRY ${Math.round(d.gantryMetres / 10) * 10} m · ${lane}` : lane),
+      midLine: clusterExtras.midLine || status,
       ready: true,
       ev: false,
       signal: clusterExtras.signal,

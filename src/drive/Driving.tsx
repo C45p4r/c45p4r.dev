@@ -2,15 +2,20 @@
  * Runs the drive each frame: keyboard input, the simulation step, the readout for the
  * cluster and HUD, and the eye's road feel (micro-vibration, expansion-joint thumps
  * and a small head-turn into lane changes).
+ *
+ * It also ties the drive to the pages: parking at the lay-by opens that lane's page,
+ * opening a page any other way (visor, link, URL, back button) parks the car there at
+ * once, and returning home sets off again.
  */
 import { useFrame } from '@react-three/fiber';
+import { navigate } from 'astro:transitions/client';
 import { useEffect } from 'react';
 import { MathUtils } from 'three/webgpu';
 import { cameraMotion } from './camera/DriverCamera';
 import { JOINTS, placements } from './road/dressing';
 import { noise1 } from './rng';
-import { changeLane, drive, laneChangeState, readout, step, touch } from './sim';
-import { $drive, $view } from './state';
+import { changeLane, drive, laneChangeState, parkAt, readout, rejoin, step, touch } from './sim';
+import { $drive, $page, $view, PAGE_LANES, PAGE_PATHS, type PageId } from './state';
 import { tune } from './tunables';
 
 const LEFT = new Set(['a', 'A', 'ArrowLeft']);
@@ -21,8 +26,10 @@ const BRAKE = new Set(['s', 'S', 'ArrowDown']);
 function ignored(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return true;
   if ($view.get() !== 'drive') return true;
+  // Links and buttons (the visor papers, the view toggle) don't use these keys, so the
+  // car still answers while one has focus; text fields keep them.
   const t = e.target as HTMLElement | null;
-  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return true;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return true;
   return !!document.querySelector('dialog[open]');
 }
 
@@ -43,7 +50,7 @@ function useKeyboard() {
         touch();
         held.add(GAS.has(e.key) ? 'gas' : 'brake');
         pedal();
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' && (drive.phase === 'cruise' || drive.phase === 'rejoining')) {
         drive.autopilot = true;
       }
     };
@@ -91,10 +98,25 @@ function jointThump(s: number, amplitude: number): number {
   return y;
 }
 
+/** Keep the car and the page in step whenever the page changes. */
+function usePages() {
+  useEffect(() => {
+    const follow = (page: PageId) => {
+      if (drive.frozen) return;
+      if (page === 'home') rejoin();
+      else if (!(drive.phase === 'parked' && drive.parkedPage === page)) parkAt(PAGE_LANES[page], page);
+    };
+    follow($page.get());
+    return $page.listen(follow);
+  }, []);
+}
+
 let published = '';
+let parkedFor: PageId | null = null;
 
 export function Driving() {
   useKeyboard();
+  usePages();
 
   useFrame((_, dt) => {
     step(dt);
@@ -111,8 +133,15 @@ export function Driving() {
       cameraMotion.yaw = -lc.dir * MathUtils.degToRad(m.laneLookDeg) * Math.sin(Math.PI * lc.progress);
     }
 
+    // Parked at the lay-by by driving there: open that lane's page.
+    const page = drive.phase === 'parked' ? drive.parkedPage : null;
+    if (page !== parkedFor) {
+      parkedFor = page;
+      if (page && !drive.frozen && $page.get() !== page) navigate(PAGE_PATHS[page]);
+    }
+
     const r = readout();
-    const key = `${r.speedKmh.toFixed(1)}|${r.lane}|${r.autopilot}|${r.gantryMetres < 0 ? -1 : Math.round(r.gantryMetres)}`;
+    const key = `${r.speedKmh.toFixed(1)}|${r.lane}|${r.autopilot}|${r.phase}|${r.gantryMetres < 0 ? -1 : Math.round(r.gantryMetres)}`;
     if (key !== published) {
       published = key;
       $drive.set({ ...$drive.get(), ...r });

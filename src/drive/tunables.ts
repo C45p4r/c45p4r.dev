@@ -41,6 +41,8 @@ export const DEFAULTS = {
     laneChangeS: 2.2,
     /** Seconds without input before autopilot takes over again. */
     autopilotResumeS: 15,
+    /** Strongest braking (m/s²) the car uses on its own to stop at the lay-by in a page lane. */
+    parkDecel: 2.6,
   },
 };
 
@@ -76,6 +78,7 @@ export const RANGES: { [G in keyof Tunables]: { [K in keyof Tunables[G]]: [numbe
     brake: [1, 8, 0.1],
     laneChangeS: [1, 4, 0.1],
     autopilotResumeS: [3, 60, 1],
+    parkDecel: [1.5, 5, 0.1],
   },
 };
 

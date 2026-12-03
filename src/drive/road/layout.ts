@@ -56,6 +56,12 @@ export const SPLIT = {
   goreDeck: 2.5,
 } as const;
 
+/**
+ * Where the car stops on the slip road to open a page (loop metres): past the split,
+ * where the decks are fully apart, before the slip road starts back.
+ */
+export const LAYBY_S = 485;
+
 export function loopS(s: number): number {
   return ((s % LOOP) + LOOP) % LOOP;
 }
