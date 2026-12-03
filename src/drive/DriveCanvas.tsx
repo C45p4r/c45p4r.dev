@@ -9,12 +9,13 @@ import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
 import { at } from './cabin/trace';
+import { Driving } from './Driving';
+import { Treadmill } from './road/Treadmill';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
 import { $driveLive, $renderInfo } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
-import { tune } from './tunables';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
 type RendererProps = { canvas: unknown };
@@ -77,6 +78,7 @@ function Probe() {
   useEffect(() => {
     installProbe();
     if (window.__drive) {
+      window.__drive.three = get;
       window.__drive.projectPhoto = (px, py, depth) => {
         // Read the camera at call time: DriverCamera replaces R3F's default after mount.
         const { camera, gl } = get();
@@ -110,16 +112,6 @@ function Lighting() {
   );
 }
 
-/** Stand-in ground until the road treadmill lands (checkpoint 2). */
-function Ground() {
-  return (
-    <mesh rotation-x={-Math.PI / 2} position-y={-tune.camera.eyeHeight}>
-      <planeGeometry args={[6000, 6000]} />
-      <meshStandardMaterial color="#121419" roughness={1} />
-    </mesh>
-  );
-}
-
 export default function DriveCanvas() {
   return (
     <Canvas
@@ -130,10 +122,13 @@ export default function DriveCanvas() {
       aria-hidden="true"
     >
       <color attach="background" args={['#070A1C']} />
+      {/* The road fades into the night before the last tile ends. */}
+      <fog attach="fog" args={['#070A1C', 140, 480]} />
+      <Driving />
       <DriverCamera />
       <Quality />
       <Lighting />
-      <Ground />
+      <Treadmill />
       <Blockout />
       <FirstFrame />
       {!isProductionHost() && <Probe />}

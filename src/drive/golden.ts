@@ -1,22 +1,24 @@
 /**
  * Golden-frame presets (`?golden=3` etc., with `?seed=1997&tier=high|medium`): put
- * the drive in a fixed state so Playwright captures the same frame every run.
- * Not available on the production site.
+ * the car at an exact spot on the seeded road and freeze time and camera motion, so
+ * Playwright captures the same frame every run. Not available on the production site.
  *
- * - 3: cabin, cruising in the through lane, gantry ahead (the T_12831 overlay frame)
- * - 3b: the same, closer to the gantry so its panels read
+ * - 3: cruising in the through lane, gantry 150 m ahead (the T_12831 overlay frame)
+ * - 3b: the same, 40 m from the gantry so its panels read
+ * - 4: halfway through a lane change from lane 2 into the Work lane, 80 m out
  *
- * Frames 4 (lane change under the gantry) and 5 (parked at Work) arrive with the
- * road and the Work lane.
+ * Frame 5 (parked, Work on the HUD) arrives with the Work lane at checkpoint 3.
  */
 import { isProductionHost } from './dev/gate';
-import { $drive } from './state';
+import { GANTRY_S, LOOP } from './road/layout';
+import { placeCar, type DrivePreset } from './sim';
 
-type Preset = Partial<ReturnType<typeof $drive.get>>;
+const LOOP_START = 2 * LOOP;
 
-const PRESETS: Record<string, Preset> = {
-  '3': { speedKmh: 70, gear: 'D', mode: 'NORMAL', lane: 5, autopilot: true, phase: 'cruise', gantryMetres: 150 },
-  '3b': { speedKmh: 70, gear: 'D', mode: 'NORMAL', lane: 5, autopilot: true, phase: 'cruise', gantryMetres: 40 },
+const PRESETS: Record<string, DrivePreset> = {
+  '3': { s: LOOP_START + GANTRY_S - 150, kmh: 70, from: 5, to: 5, t: 1 },
+  '3b': { s: LOOP_START + GANTRY_S - 40, kmh: 70, from: 5, to: 5, t: 1 },
+  '4': { s: LOOP_START + GANTRY_S - 80, kmh: 70, from: 2, to: 1, t: 0.5 },
 };
 
 export function goldenFrame(): string | null {
@@ -29,9 +31,9 @@ export function goldenFrame(): string | null {
 export function applyGoldenPreset(): boolean {
   const id = goldenFrame();
   if (!id) return false;
-  for (const [key, value] of Object.entries(PRESETS[id])) $drive.setKey(key as keyof Preset, value as never);
+  placeCar(PRESETS[id]);
   return true;
 }
 
-/** Frames to let settle (textures, tier resolution) before the capture is flagged ready. */
+/** Frames to let settle (tiles, textures, tier resolution) before the capture is flagged ready. */
 export const GOLDEN_SETTLE_FRAMES = 45;

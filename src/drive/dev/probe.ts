@@ -3,6 +3,8 @@
  * as `window.__drive` everywhere except the production site.
  */
 import { $drive, $renderInfo } from '../state';
+import { drive } from '../sim';
+import { tune } from '../tunables';
 import { isProductionHost } from './gate';
 
 const SIZE = 1800;
@@ -40,6 +42,12 @@ declare global {
       frameStats: typeof frameStats;
       resetFrames: () => void;
       snapshot: () => Record<string, unknown>;
+      /** The live tunables, for tests and debugging (same object the Leva panel writes). */
+      tune: typeof tune;
+      /** The drive simulation state (position, lane, speed), for tests and debugging. */
+      sim: typeof drive;
+      /** The R3F store (scene, camera, renderer), for debugging from tests. */
+      three?: () => unknown;
       /** Screen position (CSS px) of the eye-space point behind photo pixel (px, py) at a depth. */
       projectPhoto?: (px: number, py: number, depth: number) => [number, number];
     };
@@ -54,5 +62,7 @@ export function installProbe() {
       count = 0;
     },
     snapshot: () => ({ ...$drive.get(), ...$renderInfo.get() }),
+    tune,
+    sim: drive,
   };
 }
