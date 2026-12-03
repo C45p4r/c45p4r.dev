@@ -66,6 +66,16 @@ export const DEFAULTS = {
     /** Sideways wobble of the reflections from the uneven surface. */
     ripple: 0.003,
   },
+  rain: {
+    /** How many drizzle drops settle on the windscreen between wipes (0 to 1). */
+    drops: 0.55,
+    /** Drop size, as a multiple of a fine drizzle's. */
+    dropSize: 1,
+    /** How strongly a drop bends the view behind it. */
+    refraction: 1,
+    /** Seconds from one wipe to the next (intermittent wipers). */
+    wipeEvery: 6,
+  },
   look: {
     /** Exposure before tone mapping. */
     exposure: 1,
@@ -139,6 +149,12 @@ export const RANGES: {
     reflection: [0, 3, 0.01],
     streak: [0, 0.2, 0.001],
     ripple: [0, 0.02, 0.0005],
+  },
+  rain: {
+    drops: [0, 1, 0.01],
+    dropSize: [0.3, 3, 0.01],
+    refraction: [0, 3, 0.01],
+    wipeEvery: [1.5, 20, 0.1],
   },
   look: {
     exposure: [0.2, 3, 0.01],

@@ -3,6 +3,7 @@
  * as `window.__drive` everywhere except the production site.
  */
 import { $drive, $renderInfo } from '../state';
+import { lookHold } from '../look/clock';
 import { drive } from '../sim';
 import { tune } from '../tunables';
 import { isProductionHost } from './gate';
@@ -46,6 +47,8 @@ declare global {
       tune: typeof tune;
       /** The drive simulation state (position, lane, speed), for tests and debugging. */
       sim: typeof drive;
+      /** Holds the look clock (drizzle, wipers, grain) at a time in seconds; null lets it run. */
+      holdLook: (seconds: number | null) => void;
       /** The R3F store (scene, camera, renderer), for debugging from tests. */
       three?: () => unknown;
       /** The sun visor projected to CSS px, for baking into the Lite poster. */
@@ -66,5 +69,8 @@ export function installProbe() {
     snapshot: () => ({ ...$drive.get(), ...$renderInfo.get() }),
     tune,
     sim: drive,
+    holdLook: (seconds) => {
+      lookHold.at = seconds;
+    },
   };
 }

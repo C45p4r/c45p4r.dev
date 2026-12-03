@@ -10,6 +10,7 @@ import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
+import { Drizzle } from './look/Drizzle';
 import { NightLighting } from './look/NightLighting';
 import { Post } from './look/Post';
 import { WetRoad } from './look/WetRoad';
@@ -129,6 +130,7 @@ export default function DriveCanvas() {
       <Treadmill />
       <WetRoad />
       <Blockout />
+      <Drizzle />
       <VisorLinks />
       <Post />
       <FirstFrame />

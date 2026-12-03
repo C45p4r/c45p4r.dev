@@ -142,6 +142,7 @@ export default function DevTools() {
   useTuneFolder('drive');
   useTuneFolder('light');
   useTuneFolder('wet');
+  useTuneFolder('rain');
   useTuneFolder('look');
   useControls(
     'render',
