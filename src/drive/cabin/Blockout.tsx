@@ -4,6 +4,7 @@
  * One component per part group.
  */
 import { CentreStack } from './CentreStack';
+import { Cluster } from './Cluster';
 import { Dash } from './Dash';
 
 export function Blockout() {
@@ -11,6 +12,7 @@ export function Blockout() {
     <group name="cabin">
       <Dash />
       <CentreStack />
+      <Cluster />
     </group>
   );
 }
