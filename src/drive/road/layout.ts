@@ -11,8 +11,8 @@
  * peel off to the left on their own curve and drop slightly, then come back before
  * the next loop (CLAUDE.md, M1: simple slip road).
  *
- * Marking dimensions below follow UK-derived HK practice and still need checking
- * against TPDM Vol. 3 ch. 5 (Road Markings); they're kept here in one place.
+ * Markings follow TPDM Vol. 3 ch. 5 (Road Markings, August 2026 edition) for a
+ * 70 km/h trunk road; the clauses are cited beside each value, all kept here.
  */
 
 export const LOOP = 600;
@@ -24,20 +24,47 @@ export const LANE = 3.65;
 export const MARGIN = 1.0;
 
 export const MARKING = {
-  /** Broken lane line: mark, gap, width (m). To confirm against TPDM Vol. 3. */
-  laneMark: 6,
-  laneGap: 12,
-  laneWidth: 0.15,
-  /** Continuous edge line width (m). */
-  edgeWidth: 0.2,
-  /** Gore chevrons: stripe width and spacing along the road (m). */
-  chevronWidth: 0.6,
-  chevronSpacing: 6,
+  /** Lane line RM 1102, for speed limits of 70 km/h or more: mark, gap, width (m). Table 5.4.2.1. */
+  laneMark: 2,
+  laneGap: 7,
+  laneWidth: 0.1,
+  /** Edge line RM 1109: continuous, 100 mm, on the marginal strip against the carriageway edge. Table 5.4.2.7, 5.4.2.30. */
+  edgeWidth: 0.1,
+  /**
+   * Lane-drop line RM 1143, used on expressways where lanes leave as a slip road:
+   * 300 mm wide, 1 m mark, 1 m gap, from ahead of the signs up to the nose of the
+   * chevrons. 5.4.2.23, Diagrams 5.4.2.4(A) and (B).
+   */
+  dropMark: 1,
+  dropGap: 1,
+  dropWidth: 0.3,
+  /** Warning line RM 1105 where carriageways merge (70 km/h or more): 6 m mark, 3 m gap, at least 7 marks. Table 5.4.2.3, 5.6.4.10. */
+  warnMark: 6,
+  warnGap: 3,
+  warnWidth: 0.1,
+  warnMarks: 7,
+  /**
+   * Prohibitory chevrons RM 1035 / 1036 (trunk roads, 5.3.2.42): a 90° chevron with
+   * its point toward oncoming traffic, inside a continuous outline. Studs go every
+   * 6–9 m between each three chevrons (5.5.3.10, Diagram 5.5.3.7), so the pitch is
+   * 2–3 m; the stripe width isn't stated, and is 0.46 of the pitch as drawn. Both
+   * measured along the road.
+   */
+  chevronWidth: 1.4,
+  chevronSpacing: 3,
+  /** The chevron outline, as the 200 mm junction edge line expressways use (5.6.4.5, Diagram 5.6.4.3). */
+  goreWidth: 0.2,
 } as const;
 
 /** The slip road's split and rejoin, in loop metres. */
 export const SPLIT = {
-  /** The lane 4 / 5 line turns continuous here (no more lane changes across it). */
+  /**
+   * The lane 4 / 5 line becomes the lane-drop line here. On the real road it starts
+   * ahead of the advance signs, about a kilometre out; the loop is shorter, so it
+   * starts 150 m before the gantry.
+   */
+  dropFrom: GANTRY_S - 150,
+  /** No lane changes across the lane 4 / 5 line from here: the page lanes are committed to the slip road. */
   solidFrom: GANTRY_S,
   /** The page lanes start to diverge. */
   divergeFrom: 380,
@@ -47,7 +74,7 @@ export const SPLIT = {
   mergeFrom: 500,
   /** …and has rejoined. */
   mergeTo: 580,
-  /** Broken line again from here. */
+  /** Lane changes across it are allowed again from here (it's a warning line after the merge). */
   solidTo: 595,
   /** Lateral separation when fully apart (m), and how far the slip road drops. */
   separation: 7,
@@ -106,6 +133,18 @@ export function slipWeight(lane: number): number {
 export function lanePosition(lane: number, s: number): { x: number; y: number } {
   const w = slipWeight(lane);
   return { x: laneCentre(lane) + w * slipShift(s), y: w * slipDrop(s) };
+}
+
+/**
+ * What the lane 4 / through-lane line is at s while the decks are together: the
+ * ordinary lane line, the lane-drop line on the approach to the split, or warning
+ * lines after the rejoin. (Where the decks are apart it's the chevron outline.)
+ */
+export function throughLine(s: number): 'lane' | 'drop' | 'warning' {
+  const l = loopS(s);
+  if (l >= SPLIT.dropFrom && l < SPLIT.divergeFrom) return 'drop';
+  if (loopS(l - SPLIT.mergeTo) < MARKING.warnMarks * (MARKING.warnMark + MARKING.warnGap)) return 'warning';
+  return 'lane';
 }
 
 /**

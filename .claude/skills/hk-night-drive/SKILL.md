@@ -105,9 +105,14 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
   - Exit number: white on a black plate.
 - **Text:** English above Traditional Chinese, in the Transport typeface family (a heavy weight on dark backgrounds) with a matching Chinese face. Check font licences first; until then, use a close open font and mark it in `CREDITS.md`.
 - **Gantry for M1:** five panels, *1 Work 作品*, *2 Notes 筆記*, *3 CV 履歷*, *4 About 關於* and *4 Central 中環* (route shield), each with a down arrow over its lane.
-- **Markings:**
-  - broken white lane lines and continuous edge lines;
-  - hatched areas and chevrons at the slip-road gores;
+- **Markings** (checked against TPDM Vol. 3 ch. 5, August 2026 edition; the values live in `road/layout.ts` `MARKING`, with the clauses cited):
+  - lane lines RM 1102 for 70 km/h or more: 2 m mark, 7 m gap, 100 mm wide;
+  - edge lines RM 1109: continuous, 100 mm, on the marginal strip against the carriageway edge;
+  - where lanes leave as a slip road on an expressway, the line between them is the lane-drop line RM 1143 (300 mm, 1 m mark, 1 m gap) up to the nose;
+  - gores on trunk roads use the prohibitory chevrons RM 1035 / 1036: 90°, point toward oncoming traffic, 2–3 m pitch, inside a continuous outline with no gap;
+  - after carriageways merge, at least seven warning-line marks RM 1105 (6 m mark, 3 m gap);
+  - road studs: white on lane lines, red on the nearside edge, amber on the offside edge, green along the broken line where a slip road leaves or joins (5.5, Diagram 5.6.4.1);
+  - overhead structures: at least 5.1 m clear for new ones, measured to the lowest part of the gantry (2.3.3.34, 3.2.6.10);
   - lane words in the TD letter and character style (for example 作品 / WORK), foreshortened as painted.
 - Match real IEC photos for sizes and spacing. Don't invent elements.
 

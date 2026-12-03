@@ -7,7 +7,7 @@ import { frameAt, TILE } from './centreline';
 import { boxAt, Builder, type Section } from './builder';
 import { lampLight, type LampHead } from './lamps';
 import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type LampStyle, type Sequence } from './dressing';
-import { edges, LANE, laneCentre, loopS, MARGIN, MARKING, slipDrop, slipShift, SPLIT } from './layout';
+import { edges, LANE, laneCentre, LOOP, MARGIN, MARKING, slipDrop, slipShift, SPLIT, throughLine } from './layout';
 import type { RoadMaterial } from './materials';
 
 const STEP = 2;
@@ -136,14 +136,18 @@ function line(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (
   ]);
 }
 
-/** Broken line dashes overlapping [sA, sB), on the global dash rhythm so they continue across tiles. */
-function dashes(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (s: number) => number, w: number, keep: (s: number) => boolean) {
-  const cycle = MARKING.laneMark + MARKING.laneGap;
+type Broken = { mark: number; gap: number; width: number };
+const LANE_LINE: Broken = { mark: MARKING.laneMark, gap: MARKING.laneGap, width: MARKING.laneWidth };
+const DROP_LINE: Broken = { mark: MARKING.dropMark, gap: MARKING.dropGap, width: MARKING.dropWidth };
+
+/** Broken line dashes overlapping [sA, sB), on a global rhythm so they continue across tiles. */
+function dashes(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (s: number) => number, style: Broken, keep: (s: number) => boolean) {
+  const cycle = style.mark + style.gap;
   for (let n = Math.floor(sA / cycle) - 1; n * cycle < sB; n++) {
     const a = Math.max(sA, n * cycle);
-    const c = Math.min(sB, n * cycle + MARKING.laneMark);
+    const c = Math.min(sB, n * cycle + style.mark);
     if (c <= a || !keep((a + c) / 2)) continue;
-    line(b, a, c, x, y, w);
+    line(b, a, c, x, y, style.width);
   }
 }
 
@@ -210,25 +214,37 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
   line(b('marking'), s0, s1, (s) => edges(s).right + MARKING.edgeWidth / 2, yMain, MARKING.edgeWidth);
   line(b('marking'), s0, s1, (s) => edges(s).left - MARKING.edgeWidth / 2, slipDrop, MARKING.edgeWidth);
 
-  // Broken lane lines between the page lanes (they move with the slip road).
+  // Lane lines between the page lanes (they move with the slip road).
   for (let lane = 1; lane <= 3; lane++) {
     const x = (s: number) => laneCentre(lane) + LANE / 2 + slipShift(s);
-    dashes(b('marking'), s0, s1, x, slipDrop, MARKING.laneWidth, () => true);
+    dashes(b('marking'), s0, s1, x, slipDrop, LANE_LINE, () => true);
   }
 
-  // Lane 4 / through lane: broken, then continuous from the gantry, then the gore borders.
+  // Lane 4 / through lane: lane line, then the lane-drop line up to the split, the
+  // chevron outline (or each deck's edge line once they've parted), then warning
+  // lines after the rejoin.
   const together = (s: number) => edges(s).separation < 0.01;
-  const broken = (s: number) => {
-    const l = loopS(s);
-    return together(s) && (l < SPLIT.solidFrom || l >= SPLIT.solidTo);
-  };
-  dashes(b('marking'), s0, s1, () => 0, yMain, MARKING.laneWidth, broken);
-  for (const [a, c] of spans(s0, s1, (s) => !broken(s))) {
-    line(b('marking'), a, c, () => 0, yMain, MARKING.edgeWidth);
-    line(b('marking'), a, c, (s) => edges(s).slipRight, slipDrop, MARKING.edgeWidth);
+  const where = (kind: ReturnType<typeof throughLine>) => (s: number) => together(s) && throughLine(s) === kind;
+  dashes(b('marking'), s0, s1, () => 0, yMain, LANE_LINE, where('lane'));
+  dashes(b('marking'), s0, s1, () => 0, yMain, DROP_LINE, where('drop'));
+  for (let k = Math.floor(s0 / LOOP) - 1; k * LOOP < s1; k++) {
+    for (let i = 0; i < MARKING.warnMarks; i++) {
+      const a = k * LOOP + SPLIT.mergeTo + i * (MARKING.warnMark + MARKING.warnGap);
+      const c = Math.min(s1, a + MARKING.warnMark);
+      if (c > Math.max(s0, a)) line(b('marking'), Math.max(s0, a), c, () => 0, yMain, MARKING.warnWidth);
+    }
+  }
+  for (const [a, c] of spans(s0, s1, (s) => !together(s))) {
+    for (const [sa, sc, w] of [
+      ...spans(a, c, joined).map(([p, q]) => [p, q, MARKING.goreWidth] as const),
+      ...spans(a, c, (s) => !joined(s)).map(([p, q]) => [p, q, MARKING.edgeWidth] as const),
+    ]) {
+      line(b('marking'), sa, sc, () => 0, yMain, w);
+      line(b('marking'), sa, sc, (s) => edges(s).slipRight, slipDrop, w);
+    }
   }
 
-  // Gore chevrons on the shared deck, pointing in the direction of travel.
+  // Gore chevrons on the shared deck, each pointing back toward oncoming traffic.
   const cycle = MARKING.chevronSpacing;
   for (let n = Math.floor(s0 / cycle); n * cycle < s1; n++) {
     const s = n * cycle;
@@ -240,11 +256,13 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
     const d = slipDrop(s);
     const yAt = (x: number) => (e.slipRight === 0 ? 0 : d * (x / e.slipRight)) + LIFT;
     const w = MARKING.chevronWidth;
-    for (const xa of [e.slipRight + 0.15, -0.15]) {
+    // From the inner edge of each outline line, with no gap (5.3.2.41).
+    const inset = MARKING.goreWidth / 2;
+    for (const xa of [e.slipRight + inset, -inset]) {
       b('marking').roadQuad([
         [s, xa, yAt(xa)],
-        [s - half + 0.15, xm, yAt(xm)],
-        [s - half + 0.15 - w, xm, yAt(xm)],
+        [s - half + inset, xm, yAt(xm)],
+        [s - half + inset - w, xm, yAt(xm)],
         [s - w, xa, yAt(xa)],
       ]);
     }
