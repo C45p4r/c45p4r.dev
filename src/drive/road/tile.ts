@@ -1,0 +1,235 @@
+/**
+ * One 100 m road tile: decks, gore, parapets with drainage slots, markings,
+ * expansion joints and lamp posts, built in the tile's local frame.
+ */
+import type { BufferGeometry, Matrix4 } from 'three/webgpu';
+import { TILE } from './centreline';
+import { boxAt, Builder, type Section } from './builder';
+import { DRAINS, JOINTS, LAMPS_LEFT, LAMPS_RIGHT, lampStyle, placements, type Sequence } from './dressing';
+import { edges, LANE, laneCentre, loopS, MARGIN, MARKING, slipDrop, slipShift, SPLIT } from './layout';
+import type { RoadMaterial } from './materials';
+
+const STEP = 2;
+const DECK = 1.2;
+const LIFT = 0.012;
+/** Marginal strip on the gore side of each deck once they've separated. */
+const GORE_MARGIN = 0.6;
+
+/** Parapet section from its road-side foot, going outward over the top and down the deck fascia. */
+const PARAPET: Section = [
+  [0, 0],
+  [0.08, 0.25],
+  [0.33, 1.05],
+  [0.36, 1.1],
+  [0.55, 1.1],
+  [0.55, -DECK - 0.1],
+  [-0.4, -DECK - 0.1],
+];
+const PARAPET_TOP = 1.1;
+
+function joined(s: number) {
+  return edges(s).separation < SPLIT.goreDeck;
+}
+
+/** Deck surfaces at s, as sections. Joined: one deck across the gore. Split: slip deck, main deck. */
+function decks(s: number, mid: number, dy = 0): Section[] {
+  const e = edges(s);
+  const d = slipDrop(s);
+  if (joined(mid)) {
+    return [
+      [
+        [e.left - MARGIN, d + dy],
+        [e.slipRight, d + dy],
+        [0, dy],
+        [e.right + MARGIN, dy],
+      ],
+    ];
+  }
+  return [
+    [
+      [e.left - MARGIN, d + dy],
+      [e.slipRight + GORE_MARGIN, d + dy],
+    ],
+    [
+      [-GORE_MARGIN, dy],
+      [e.right + MARGIN, dy],
+    ],
+  ];
+}
+
+type Parapet = { foot: (s: number) => number; base: (s: number) => number; outward: 1 | -1; onlySplit: boolean };
+
+const PARAPETS: Parapet[] = [
+  { foot: (s) => edges(s).right + MARGIN, base: () => 0, outward: 1, onlySplit: false },
+  { foot: (s) => edges(s).left - MARGIN, base: (s) => slipDrop(s), outward: -1, onlySplit: false },
+  { foot: () => -GORE_MARGIN, base: () => 0, outward: -1, onlySplit: true },
+  { foot: (s) => edges(s).slipRight + GORE_MARGIN, base: (s) => slipDrop(s), outward: 1, onlySplit: true },
+];
+
+function parapetSection(p: Parapet, s: number): Section {
+  const foot = p.foot(s);
+  const base = p.base(s);
+  return PARAPET.map(([a, y]) => [foot + p.outward * a, base + y] as const);
+}
+
+/** A painted line centred on x(s), of width w, at height y(s). */
+function line(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (s: number) => number, w: number) {
+  b.sweep(sA, sB, STEP, (s) => [
+    [x(s) - w / 2, y(s) + LIFT],
+    [x(s) + w / 2, y(s) + LIFT],
+  ]);
+}
+
+/** Broken line dashes overlapping [sA, sB), on the global dash rhythm so they continue across tiles. */
+function dashes(b: Builder, sA: number, sB: number, x: (s: number) => number, y: (s: number) => number, w: number, keep: (s: number) => boolean) {
+  const cycle = MARKING.laneMark + MARKING.laneGap;
+  for (let n = Math.floor(sA / cycle) - 1; n * cycle < sB; n++) {
+    const a = Math.max(sA, n * cycle);
+    const c = Math.min(sB, n * cycle + MARKING.laneMark);
+    if (c <= a || !keep((a + c) / 2)) continue;
+    line(b, a, c, x, y, w);
+  }
+}
+
+/** Split a range into the parts where `test` holds, sampled every metre. */
+function spans(sA: number, sB: number, test: (s: number) => boolean): [number, number][] {
+  const out: [number, number][] = [];
+  let start: number | null = null;
+  for (let s = sA; s <= sB; s += 1) {
+    const ok = s < sB && test(s + 0.5);
+    if (ok && start === null) start = s;
+    if (!ok && start !== null) {
+      out.push([start, Math.min(sB, s)]);
+      start = null;
+    }
+  }
+  return out;
+}
+
+export type TileGeometry = Partial<Record<RoadMaterial, BufferGeometry>>;
+
+export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
+  const s0 = k * TILE;
+  const s1 = s0 + TILE;
+  const by: Partial<Record<RoadMaterial, Builder>> = {};
+  const b = (m: RoadMaterial) => (by[m] ??= new Builder(toLocal));
+
+  // Decks and their undersides.
+  for (const [i, dy] of [
+    [0, 0],
+    [1, -DECK],
+  ] as const) {
+    const mat = i === 0 ? 'asphalt' : 'deckUnder';
+    for (const which of [0, 1]) {
+      b(mat).sweep(s0, s1, STEP, (s, mid) => decks(s, mid, dy)[which] ?? []);
+    }
+  }
+
+  // Parapets: the outer pair always, the gore pair once the decks have separated.
+  for (const p of PARAPETS) {
+    const ranges = p.onlySplit ? spans(s0, s1, (s) => !joined(s)) : [[s0, s1] as [number, number]];
+    for (const [a, c] of ranges) b('concrete').sweep(a, c, STEP, (s) => parapetSection(p, s));
+  }
+
+  // Drainage slots at the foot of the outer parapets.
+  for (const [p, seq] of [
+    [PARAPETS[0], DRAINS],
+    [PARAPETS[1], { ...DRAINS, stream: 'drains-left' }],
+  ] as const) {
+    for (const { s } of placements(seq, s0, s1)) {
+      b('dark').box(s, p.foot(s) + p.outward * 0.03, p.base(s), boxAt(0, 0.05, 0, 0.08, 0.1, 0.4));
+    }
+  }
+
+  // Edge lines.
+  const yMain = () => 0;
+  line(b('marking'), s0, s1, (s) => edges(s).right + MARKING.edgeWidth / 2, yMain, MARKING.edgeWidth);
+  line(b('marking'), s0, s1, (s) => edges(s).left - MARKING.edgeWidth / 2, slipDrop, MARKING.edgeWidth);
+
+  // Broken lane lines between the page lanes (they move with the slip road).
+  for (let lane = 1; lane <= 3; lane++) {
+    const x = (s: number) => laneCentre(lane) + LANE / 2 + slipShift(s);
+    dashes(b('marking'), s0, s1, x, slipDrop, MARKING.laneWidth, () => true);
+  }
+
+  // Lane 4 / through lane: broken, then continuous from the gantry, then the gore borders.
+  const together = (s: number) => edges(s).separation < 0.01;
+  const broken = (s: number) => {
+    const l = loopS(s);
+    return together(s) && (l < SPLIT.solidFrom || l >= SPLIT.solidTo);
+  };
+  dashes(b('marking'), s0, s1, () => 0, yMain, MARKING.laneWidth, broken);
+  for (const [a, c] of spans(s0, s1, (s) => !broken(s))) {
+    line(b('marking'), a, c, () => 0, yMain, MARKING.edgeWidth);
+    line(b('marking'), a, c, (s) => edges(s).slipRight, slipDrop, MARKING.edgeWidth);
+  }
+
+  // Gore chevrons on the shared deck, pointing in the direction of travel.
+  const cycle = MARKING.chevronSpacing;
+  for (let n = Math.floor(s0 / cycle); n * cycle < s1; n++) {
+    const s = n * cycle;
+    if (s < s0) continue;
+    const e = edges(s);
+    if (e.separation < 0.8 || !joined(s)) continue;
+    const half = e.separation / 2;
+    const xm = e.slipRight / 2;
+    const d = slipDrop(s);
+    const yAt = (x: number) => (e.slipRight === 0 ? 0 : d * (x / e.slipRight)) + LIFT;
+    const w = MARKING.chevronWidth;
+    for (const xa of [e.slipRight + 0.15, -0.15]) {
+      b('marking').roadQuad([
+        [s, xa, yAt(xa)],
+        [s - half + 0.15, xm, yAt(xm)],
+        [s - half + 0.15 - w, xm, yAt(xm)],
+        [s - w, xa, yAt(xa)],
+      ]);
+    }
+  }
+
+  // Crash cushions at the gore noses, where the decks part and where they meet again.
+  for (const [a, c] of spans(s0 - 1, s1 + 1, (s) => !joined(s))) {
+    for (const [end, dir] of [
+      [a, -1],
+      [c, 1],
+    ] as const) {
+      if (end <= s0 || end >= s1) continue;
+      const sc = end - dir * 1.5;
+      const x = edges(sc).slipRight / 2;
+      b('cushion').box(sc, x, slipDrop(sc) / 2, boxAt(0, 0.45, 0, 0.9, 0.9, 3));
+    }
+  }
+
+  // Expansion joints across each deck.
+  for (const { s } of placements(JOINTS, s0, s1 - 0.1)) {
+    for (const which of [0, 1]) {
+      b('dark').sweep(s, s + 0.08, 1, (ss) => decks(ss, s, 0.006)[which] ?? []);
+    }
+  }
+
+  // Lamp posts on the outer parapets, arms reaching over the road.
+  const lamps: [Parapet, Sequence][] = [
+    [PARAPETS[0], LAMPS_RIGHT],
+    [PARAPETS[1], LAMPS_LEFT],
+  ];
+  for (const [p, seq] of lamps) {
+    for (const { s, n } of placements(seq, s0, s1)) {
+      const style = lampStyle(seq, n);
+      const x = p.foot(s) + p.outward * 0.3;
+      const y = p.base(s) + PARAPET_TOP;
+      const height = 9;
+      const arm = 2.4;
+      const inward = -p.outward;
+      b('steel').box(s, x, y, boxAt(0, height / 2, 0, 0.2, height, 0.2, style.lean));
+      b('steel').box(s, x, y, boxAt((inward * arm) / 2, height - 0.05, 0, arm, 0.12, 0.12, style.lean));
+      const head = style.out ? 'dark' : style.sodium ? 'sodium' : 'led';
+      b(head).box(s, x, y, boxAt(inward * (arm - 0.2), height - 0.2, 0, 0.7, 0.12, 0.3, style.lean));
+    }
+  }
+
+  const out: TileGeometry = {};
+  for (const [m, builder] of Object.entries(by) as [RoadMaterial, Builder][]) {
+    const g = builder.build();
+    if (g) out[m] = g;
+  }
+  return out;
+}
