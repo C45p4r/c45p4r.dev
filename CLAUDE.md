@@ -54,9 +54,16 @@ Read these first, in order:
 
 Build on `develop` in small commits and push them; each push gives a preview URL. Don't merge to `main`.
 
+**Checkpoints:** stop and wait for Caspar's review at each one. Hand over the preview URL and the frames each time.
+1. After the driver camera and cabin blockout. Include the frame 3 overlay with T_12831.
+2. After the endless road and gantry.
+3. At the end of M1.
+
 **Scope**
 - One persistent R3F canvas island on the home page, with `aria-hidden`, and Astro view transitions with `transition:persist` so page changes never reload the scene.
 - **Driver camera** per the skill, with `eyeLift`, `fov` and `pitch` exposed in Leva.
+- **Devices:** desktop and laptop get the 3D drive. Phones (portrait, under 768 px) get Lite mode in M1; the portrait 3D layout comes later.
+- **HUD headline:** read it from the Keystatic `site` singleton (`headline`, `tagline`). Use the placeholder `[Name · Role]` for now.
 - **Cabin blockout** at the traced positions. It must include:
   - the wheel with its spokes, button pads and the three stalks;
   - the instrument cluster as a live canvas texture (speed, gear, mode);
@@ -74,8 +81,8 @@ Build on `develop` in small commits and push them; each push gives a preview URL
 - **Work lane:** taking it slows the car, it parks, and the Work page opens on the HUD as a real HTML dialog (focus trapped, Esc closes it and you return to the road).
 - **Navigation without driving:** visor links work without driving and on Lite mode.
 - **Dev and Lite:**
-  - dev-only Leva panel and stats overlay;
-  - a dev-only `G` key that toggles a 40% opacity overlay of `public/_ref/T_12831.jpg` (if present), for camera alignment;
+  - the Leva panel and stats overlay show in local dev, and on preview builds when the URL has `?tune`. They never show on c45p4r.dev: check `location.hostname !== 'c45p4r.dev'` and keep the panel code in a lazily loaded chunk. A "Copy values" button exports the current values as JSON for `tunables.ts`;
+  - a `G` key (same conditions as the panel) that toggles a 40% opacity overlay of `public/_ref/T_12831.jpg` (if present), for camera alignment;
   - Lite mode: a static poster with the visor links, used without WebGL or with `prefers-reduced-motion`.
 
 **Acceptance checks**
