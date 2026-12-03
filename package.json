@@ -22,13 +22,22 @@
     "@astrojs/react": "^7.1.9",
     "@keystatic/astro": "^6.0.0",
     "@keystatic/core": "^0.6.10",
+    "@nanostores/react": "^2.0.1",
+    "@react-three/fiber": "^9.8.2",
     "astro": "^7.4.14",
+    "leva": "^0.10.1",
+    "nanostores": "^1.5.5",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "simplex-noise": "^4.0.3",
+    "stats-gl": "^4.2.3",
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "wrangler": "^4.170.0"
   }
 }
