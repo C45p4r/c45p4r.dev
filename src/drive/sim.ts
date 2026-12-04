@@ -293,6 +293,24 @@ export function readout() {
   };
 }
 
+/** Cruise the through lane from `s` (absolute metres) under autopilot: the end of the car park intro, or skipping it. */
+export function cruise(s: number, kmh = tune.drive.autopilotKmh) {
+  drive.s = s;
+  drive.v = kmh / 3.6;
+  drive.from = drive.to = 5;
+  drive.t = 1;
+  drive.pedal = 0;
+  drive.accel = 0;
+  drive.phase = 'cruise';
+  drive.parkedPage = null;
+  drive.autopilot = true;
+  drive.lastInput = -Infinity;
+  drive.lastLaneChange = drive.time;
+  drive.attitudeReady = false;
+  car.pullOver = false;
+  car.pendingRejoin = false;
+}
+
 export type DrivePreset = { s: number; kmh: number; from: number; to: number; t: number; parked?: PageId; pulledOver?: boolean };
 
 /** Put the car somewhere exactly, for golden frames. */

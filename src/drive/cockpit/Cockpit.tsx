@@ -20,6 +20,7 @@ import { car, clockText, flasherOn, illumination, now, START_UP } from '../car';
 import { mat } from '../cabin/materials';
 import { isProductionHost } from '../dev/gate';
 import { drive, laneChangeState } from '../sim';
+import { introBlocksCockpit } from '../intro/state';
 import { $cockpitReady, $view } from '../state';
 import { CONTROLS, labelOf, pressControl, type Press, screenHooks } from './controls';
 import { drawNav, moveCursor, nav } from './navScreen';
@@ -231,7 +232,7 @@ export default function Cockpit({ model }: { model: Object3D }) {
     screenHooks.moveCursorTo = (u, v) => moveCursor(screen, u * screen.width, v * screen.height);
 
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || drive.frozen) return;
+      if (e.button !== 0 || drive.frozen || introBlocksCockpit()) return;
       const p = pick(e.clientX, e.clientY);
       if (!p) return;
       const control = CONTROLS[p.part.name];
@@ -325,7 +326,7 @@ export default function Cockpit({ model }: { model: Object3D }) {
       pointer.dirty = false;
       const canvas = gl.domElement as HTMLCanvasElement;
       let part: Part | null = null;
-      if (pointer.inside && !drive.frozen) {
+      if (pointer.inside && !drive.frozen && !introBlocksCockpit()) {
         const r = canvas.getBoundingClientRect();
         hoverNdc.set(((pointer.x - r.left) / r.width) * 2 - 1, -((pointer.y - r.top) / r.height) * 2 + 1);
         hoverRay.setFromCamera(hoverNdc, state.camera);

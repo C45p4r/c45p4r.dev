@@ -11,6 +11,7 @@
  */
 import { navigate } from 'astro:transitions/client';
 import { type Airflow, AIRFLOWS, car, notify, startCar, STATIONS, stopCar, TEMP_MAX, TEMP_MIN, VOLUME_MAX } from '../car';
+import { introHooks } from '../intro/state';
 import { changeLane, drive, pullOver, rejoin, touch } from '../sim';
 import { $page, type DriveMode, PAGE_PATHS } from '../state';
 import { soundOn } from '../audio/unlock';
@@ -304,7 +305,9 @@ export const CONTROLS: Record<string, Control> = {
   // Console.
   'shift-lever': {
     label: () => (parked() ? 'D: set off' : 'Shift lever'),
-    press: () => setOff(),
+    press: () => {
+      if (!introHooks.shift?.()) setOff();
+    },
   },
   'p-switch': {
     label: 'P: pull over and park',

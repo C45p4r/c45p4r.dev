@@ -13,10 +13,11 @@ import { navigate } from 'astro:transitions/client';
 import { useEffect } from 'react';
 import { MathUtils } from 'three/webgpu';
 import { cameraMotion } from './camera/DriverCamera';
+import { $intro, introActive, introOwnsDrive } from './intro/state';
 import { JOINTS, placements } from './road/dressing';
 import { noise1 } from './rng';
 import { car, START_UP } from './car';
-import { changeLane, drive, laneChangeState, parkAt, pullOver, readout, rejoin, step, touch } from './sim';
+import { changeLane, cruise, drive, laneChangeState, parkAt, pullOver, readout, rejoin, step, touch } from './sim';
 import { $drive, $page, $view, PAGE_LANES, PAGE_PATHS, type PageId } from './state';
 import { tune } from './tunables';
 
@@ -28,7 +29,7 @@ const PARK = new Set(['p', 'P', ' ']);
 
 function ignored(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return true;
-  if ($view.get() !== 'drive') return true;
+  if ($view.get() !== 'drive' || introOwnsDrive()) return true;
   // Links and buttons (the visor papers, the view toggle) don't use these keys, so the
   // car still answers while one has focus; text fields keep them.
   const t = e.target as HTMLElement | null;
@@ -109,11 +110,41 @@ function jointThump(s: number, amplitude: number): number {
   return y;
 }
 
+// The car park intro: the car waits in its bay, parked and switched off.
+if (introActive()) {
+  drive.phase = 'parked';
+  drive.parkedPage = null;
+  drive.parkS = drive.s;
+  drive.v = 0;
+}
+
+/**
+ * The intro ended early (Skip intro, a page opened, Simple view): put the car on the road,
+ * cruising, or parked at the page. Played through, it has already joined the Corridor.
+ */
+function useIntroEnd() {
+  useEffect(() => {
+    let last = $intro.get();
+    return $intro.listen((now) => {
+      const was = last;
+      last = now;
+      if (now !== 'off' || was === 'off' || was === 'join') return;
+      const page = $page.get();
+      if (page === 'home') cruise(drive.s);
+      else {
+        // Parked in the car park isn't parked on the road: pull in at the next lay-by.
+        drive.phase = 'cruise';
+        parkAt(PAGE_LANES[page], page);
+      }
+    });
+  }, []);
+}
+
 /** Keep the car and the page in step whenever the page changes. */
 function usePages() {
   useEffect(() => {
     const follow = (page: PageId) => {
-      if (drive.frozen) return;
+      if (drive.frozen || introOwnsDrive()) return;
       if (page === 'home') rejoin();
       else if (!(drive.phase === 'parked' && drive.parkedPage === page)) parkAt(PAGE_LANES[page], page);
     };
@@ -128,23 +159,26 @@ let parkedFor: PageId | null = null;
 export function Driving() {
   useKeyboard();
   usePages();
+  useIntroEnd();
 
   useFrame((_, dt) => {
-    step(dt);
+    // The car park intro moves the car (and the eye) itself until it reaches the Corridor.
+    const owned = introOwnsDrive();
+    if (!owned) step(dt);
     car.flasherT = drive.frozen ? 0 : car.flasherT + Math.min(dt, 0.1);
     // The start-up sequence runs on its own clock (held in golden frames); once it's done the car is ready.
     if (car.power === 'starting' && !drive.frozen) {
       car.startT += Math.min(dt, 0.1);
       if (car.startT >= START_UP.done) {
         car.power = 'on';
-        if (car.pendingRejoin) rejoin();
+        if (car.pendingRejoin && !owned) rejoin();
       }
     }
 
     const m = tune.motion;
     if (drive.frozen) {
       Object.assign(cameraMotion, { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 });
-    } else {
+    } else if (!owned) {
       const speed = Math.min(1, drive.v / (80 / 3.6));
       const tt = drive.time;
       cameraMotion.y = (m.vibrationMm / 1000) * speed * vibration(tt * 23) + jointThump(drive.s, m.thumpMm / 1000);

@@ -8,12 +8,25 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
-import { MathUtils } from 'three/webgpu';
+import { MathUtils, Quaternion, Vector3 } from 'three/webgpu';
 import { tune } from '../tunables';
 import { DriverPerspectiveCamera } from './projection';
 
 /** Small offsets of the eye relative to the cabin (bumps, vibration, lane-change look). */
 export const cameraMotion = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 };
+
+/**
+ * The camera somewhere other than the driver's eye: walking up to the car in the car park
+ * intro, or an exterior shot. In eye space, like everything else; its lens is a plain
+ * one (no lens shift) unless the shot asks for one.
+ */
+export const cameraOverride = {
+  active: false,
+  position: new Vector3(),
+  quaternion: new Quaternion(),
+  hfov: 70,
+  lensShiftY: 0,
+};
 
 /** Shared with DOM layers (HUD, visor, reference overlay) through CSS custom properties. */
 function publishLens(camera: DriverPerspectiveCamera) {
@@ -46,14 +59,16 @@ export function DriverCamera() {
   useFrame((state) => {
     const { width, height } = state.size;
     const c = tune.camera;
+    const o = cameraOverride;
+    if (o.active) {
+      if (camera.configure(o.hfov, o.lensShiftY, width, height)) publishLens(camera);
+      camera.position.copy(o.position);
+      camera.quaternion.copy(o.quaternion);
+      return;
+    }
     if (camera.configure(c.hfov, c.lensShiftY, width, height)) publishLens(camera);
     camera.position.set(cameraMotion.x, c.eyeLift + cameraMotion.y, cameraMotion.z);
-    camera.rotation.set(
-      MathUtils.degToRad(c.pitch) + cameraMotion.pitch,
-      cameraMotion.yaw,
-      cameraMotion.roll,
-      'YXZ',
-    );
+    camera.rotation.set(MathUtils.degToRad(c.pitch) + cameraMotion.pitch, cameraMotion.yaw, cameraMotion.roll, 'YXZ');
   }, -100);
 
   return <primitive object={camera} />;
