@@ -97,3 +97,7 @@ export const mat = {
   readout: new MeshBasicMaterial({ color: new Color('#0c2a3c') }),
   phoneScreen: new MeshBasicMaterial({ color: new Color('#24163a') }),
 };
+
+// Each material is named by its key, so the cabin model's material slots (Blender,
+// glTF) can name the material they want.
+for (const [key, m] of Object.entries(mat)) m.name = key;
