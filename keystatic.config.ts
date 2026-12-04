@@ -48,5 +48,25 @@ export default config({
         tagline: fields.text({ label: 'Tagline', multiline: true }),
       },
     }),
+    // The phone's playlist. Files live in public/music (Workers static assets); every
+    // track also needs a row in CREDITS.md. The player draws its own artwork.
+    music: singleton({
+      label: 'Music',
+      path: 'src/content/music/index',
+      format: { data: 'json' },
+      schema: {
+        tracks: fields.array(
+          fields.object({
+            title: fields.text({ label: 'Title' }),
+            artist: fields.text({ label: 'Artist' }),
+            album: fields.text({ label: 'Album' }),
+            file: fields.text({ label: 'File', description: 'Path under public, e.g. /music/street-names.m4a (128 kbps AAC)' }),
+            source: fields.url({ label: 'Source page' }),
+            licence: fields.text({ label: 'Licence', defaultValue: 'CC0 1.0' }),
+          }),
+          { label: 'Tracks', itemLabel: (props) => props.fields.title.value },
+        ),
+      },
+    }),
   },
 });

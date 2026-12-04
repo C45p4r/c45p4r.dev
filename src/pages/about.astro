@@ -3,6 +3,9 @@
 // Placeholder bio until the About singleton is added; the car and credits are real.
 import Base from '../layouts/Base.astro';
 import HudPanel from '../components/HudPanel.astro';
+import { getEntry } from 'astro:content';
+
+const tracks = (await getEntry('music', 'index'))?.data.tracks ?? [];
 ---
 <Base title="About | c45p4r.dev" description="About Caspar, and the car.">
   <HudPanel page="about" title="About" zh="關於" exit={4}>
@@ -13,6 +16,19 @@ import HudPanel from '../components/HudPanel.astro';
       display you're reading is the one thing it never had.
     </p>
     <h2>Credits</h2>
-    <p>Everything on the drive is built from scratch so far. Third-party models, fonts and sounds will be listed here as they're added.</p>
+    <p>
+      The car, the road and the city are modelled and drawn from scratch, and the engine and road sounds are synthesised
+      in your browser. The type is Inter, JetBrains Mono and Noto Sans TC, all under the SIL Open Font License.
+    </p>
+    <p>The music on the phone is by HoliznaCC0, dedicated to the public domain (CC0 1.0), from the Free Music Archive:</p>
+    <ul>
+      {
+        tracks.map((t) => (
+          <li>
+            <a href={t.source}>{t.title}</a>, from <i>{t.album}</i>
+          </li>
+        ))
+      }
+    </ul>
   </HudPanel>
 </Base>
