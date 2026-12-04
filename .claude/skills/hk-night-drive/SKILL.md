@@ -121,6 +121,14 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
 - **Night, always just after rain.** A Wong Kar-wai grade: saturated neon magenta, cyan and amber against teal-black, sodium-orange lamps, grain and a slight halo.
 - **Lighting:** emissive signs plus bloom; wet asphalt with SSR at High tier and above, probes or streaks below that; baked cabin light plus live neon spill from light probes.
 - **Interior at night:** mostly dark, with the cluster, screen, POWER ring and button backlights glowing. Neon reflections slide across the trim and glass.
+- **As built in M2:**
+  - **Cabin spill** (`look/cabinSpill.ts`, `look/Spill.tsx`): five live sources per frame (two lamps, two signs, the gantry), lit per pixel only where the path to the light crosses the windscreen or a side window.
+    - Lamps use the road's own falloff (`lampFalloff` in `road/lamps.ts`), so the cabin and the road never disagree.
+    - `light.cabinGlow` is the only fill on the faces you see. Keep the cabin blacks at real 2–5% albedo and tune light, not albedo.
+  - **City** (`city/`): seeded per road tile, and the far skyline sits in a level far frame (`far.ts`).
+    - City materials are custom TSL with their own haze (`sky.ts`), not scene fog.
+    - Signs come from one canvas atlas, and each cell's average colour feeds the spill.
+  - **Case-insensitive disk:** never name two modules apart only by case (`Spill.tsx` and `spill.ts` collide).
 
 ## Quality tiers and budgets
 
