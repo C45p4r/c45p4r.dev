@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
 import { Blockout } from './cabin/Blockout';
+import { City } from './city/City';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
 import { Drizzle } from './look/Drizzle';
@@ -128,6 +129,7 @@ export default function DriveCanvas() {
       <Quality />
       <NightLighting />
       <Treadmill />
+      <City />
       <WetRoad />
       <Blockout />
       <Drizzle />

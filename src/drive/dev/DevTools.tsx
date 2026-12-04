@@ -143,6 +143,7 @@ export default function DevTools() {
   useTuneFolder('light');
   useTuneFolder('wet');
   useTuneFolder('rain');
+  useTuneFolder('city');
   useTuneFolder('look');
   useControls(
     'render',

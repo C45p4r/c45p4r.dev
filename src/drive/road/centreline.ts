@@ -77,6 +77,13 @@ function chunk(k: number): Chunk {
   return chunks.get(k) ?? integrateTile(k);
 }
 
+/** World x, y, z and heading at the start of tile k (tile 0's for k below 0), integrating up to it if needed. */
+export function tileStart(k: number): readonly [number, number, number, number] {
+  if (k <= 0) return starts.get(0)!;
+  if (!starts.has(k)) chunk(k - 1);
+  return starts.get(k)!;
+}
+
 /** Forget tiles well behind the car (their start states stay, they're tiny). */
 export function releaseTilesBefore(k: number) {
   for (const key of chunks.keys()) if (key < k) chunks.delete(key);

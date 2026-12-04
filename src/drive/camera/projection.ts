@@ -19,7 +19,8 @@ export class DriverPerspectiveCamera extends PerspectiveCamera {
   readonly manual = true;
 
   constructor() {
-    super(55, 1.6, 0.02, 6000);
+    // Far enough for the hills behind Central (about 8 km) and the sky dome around them.
+    super(55, 1.6, 0.02, 12000);
   }
 
   /** Update the lens; recomputes the projection only when something changed. */

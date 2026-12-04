@@ -76,6 +76,20 @@ export const DEFAULTS = {
     /** Seconds from one wipe to the next (intermittent wipers). */
     wipeEvery: 6,
   },
+  city: {
+    /** How bright the lit windows are. */
+    windows: 1,
+    /** How many windows are lit (scales each building's own share). */
+    litFraction: 1,
+    /** Light boxes, neon, lit crowns and LED facades: brightness. */
+    signs: 1,
+    /** Haze over the city: at 1 it's 1/e clear at 6 km; higher is mistier. */
+    haze: 1,
+    /** The city's glow on the haze and low cloud near the horizon. */
+    skyGlow: 1,
+    /** How much low cloud (0 clear, 1 overcast). */
+    clouds: 0.6,
+  },
   look: {
     /** Exposure before tone mapping. */
     exposure: 1,
@@ -155,6 +169,14 @@ export const RANGES: {
     dropSize: [0.3, 3, 0.01],
     refraction: [0, 3, 0.01],
     wipeEvery: [1.5, 20, 0.1],
+  },
+  city: {
+    windows: [0, 3, 0.01],
+    litFraction: [0, 2, 0.01],
+    signs: [0, 3, 0.01],
+    haze: [0, 4, 0.01],
+    skyGlow: [0, 3, 0.01],
+    clouds: [0, 1, 0.01],
   },
   look: {
     exposure: [0.2, 3, 0.01],
