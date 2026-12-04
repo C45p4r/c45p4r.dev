@@ -7,7 +7,7 @@ import { useStore } from '@nanostores/react';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
-import { Blockout } from './cabin/Blockout';
+import { Cabin } from './cabin/Cabin';
 import { City } from './city/City';
 import { at } from './cabin/trace';
 import { Driving } from './Driving';
@@ -22,7 +22,7 @@ import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
-import { $driveLive, $renderInfo } from './state';
+import { $cabinReady, $driveLive, $renderInfo } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
@@ -44,11 +44,11 @@ async function createRenderer({ canvas }: RendererProps) {
   return renderer;
 }
 
-/** Flags the first drawn frame so the poster underneath can fade out. */
+/** Flags the first frame drawn with the cabin in place, so the poster underneath can fade out. */
 function FirstFrame() {
   const done = useRef(false);
   useFrame(() => {
-    if (done.current) return;
+    if (done.current || !$cabinReady.get()) return;
     done.current = true;
     requestAnimationFrame(() => $driveLive.set(true));
   });
@@ -77,7 +77,7 @@ const DevTools = devToolsAllowed() ? lazy(() => import('./dev/DevTools')) : null
 
 /**
  * Frame-time probe for tests (not on c45p4r.dev). With `?golden=`, applies the preset
- * and flags `<html data-golden="ready">` once the frame has settled.
+ * and flags `<html data-golden="ready">` once the cabin is in and the frame has settled.
  */
 function Probe() {
   const frames = useRef(0);
@@ -106,7 +106,7 @@ function Probe() {
   }, [get]);
   useFrame((_, dt) => {
     recordFrame(dt);
-    if (golden.current && ++frames.current === GOLDEN_SETTLE_FRAMES) {
+    if (golden.current && $cabinReady.get() && ++frames.current === GOLDEN_SETTLE_FRAMES) {
       document.documentElement.dataset.golden = 'ready';
     }
   });
@@ -132,7 +132,7 @@ export default function DriveCanvas() {
       <Treadmill />
       <City />
       <WetRoad />
-      <Blockout />
+      <Cabin />
       <Spill />
       <Drizzle />
       <VisorLinks />

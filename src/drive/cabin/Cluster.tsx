@@ -1,7 +1,9 @@
 /**
  * Instrument cluster: recessed in its binnacle under an arched hood, behind the
  * wheel (whose rim hides the lower edge, as from the real seat). The dials are a
- * live canvas texture fed from the drive snapshot.
+ * live canvas texture fed from the drive snapshot. `Cluster` is that screen, which
+ * stays code-built; the binnacle and hood come from the cabin model (or, in the
+ * blockout, from `ClusterShell`).
  */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
@@ -14,6 +16,7 @@ import { Meshes, type MeshSpec } from './parts';
 import { outline } from './trace';
 
 function buildShell(): MeshSpec[] {
+  // The blockout's binnacle and hood. The Blender cabin has its own.
   const { cluster, clusterHood } = faces;
   const hood = outline(
     'M518 366 Q556 298 704 294 Q866 298 908 366 L890 370 Q850 316 704 313 Q576 316 536 370 Z',
@@ -26,6 +29,11 @@ function buildShell(): MeshSpec[] {
     },
     { name: 'cluster-hood', geometry: clusterHood.slab(hood, -0.12), material: mat.shellLight },
   ];
+}
+
+/** The blockout's binnacle and hood around the cluster screen. */
+export function ClusterShell() {
+  return <Meshes build={buildShell} />;
 }
 
 /** What the cluster shows, derived from the drive snapshot. */
@@ -75,7 +83,6 @@ export function Cluster() {
 
   return (
     <group name="cluster">
-      <Meshes build={buildShell} />
       <mesh name="cluster-screen" geometry={screen.geometry} material={screen.material} />
     </group>
   );

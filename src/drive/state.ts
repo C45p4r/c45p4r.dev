@@ -44,6 +44,8 @@ export const $view = atom<View>(root?.dataset.view === 'simple' ? 'simple' : 'dr
 export const $viewReason = atom<ViewReason>((root?.dataset.viewReason as ViewReason) ?? '');
 /** True once the canvas has drawn its first frame (the poster then fades out). */
 export const $driveLive = atom(false);
+/** True once the cabin (the Blender model, or the code blockout in its place) is in the scene. */
+export const $cabinReady = atom(false);
 
 function applyViewAttributes() {
   if (!root) return;

@@ -146,10 +146,6 @@ function build(): MeshSpec[] {
   add('visor-pouch', visor.slab(visor.metric(roundBox(-0.04, -0.165, 0.205, -0.085, 0.006, 0.006)), 0.006, 0.004), mat.panel);
   add('visor-strap', visor.slab(visor.metric(roundBox(-0.19, -0.152, -0.04, -0.132, 0.002, 0.002)), 0.004, 0.004), mat.panel);
 
-  // Papers between the visor and the pouch, sticking out past the edge.
-  PAPERS.forEach((p, i) =>
-    add(`paper-${p.id}`, visor.slab(visor.metric(paperOutline(p)), 0.0008, paperLift(i)), mat.paper),
-  );
   // Octopus card (85.6 × 54 mm) and a parking ticket under the strap.
   add('octopus-card', visor.slab(visor.metric(hanging(-0.08, -0.118, 0.0856, 0.054, 7)), 0.0008, 0.0022), mat.button);
   add('parking-ticket', visor.slab(visor.metric(hanging(-0.155, -0.1, 0.055, 0.092, -9)), 0.0004, 0.0018), mat.paper);
@@ -157,6 +153,21 @@ function build(): MeshSpec[] {
   return out;
 }
 
+/** The papers between the visor and the pouch, sticking out past its edge (the visor links). */
+function buildPapers(): MeshSpec[] {
+  return PAPERS.map((p, i) => ({
+    name: `paper-${p.id}`,
+    geometry: visor.slab(visor.metric(paperOutline(p)), 0.0008, paperLift(i)),
+    material: mat.paper,
+  }));
+}
+
+/** The blockout's headliner, visors, rear-view mirror and visor pouch. */
 export function Overhead() {
   return <Meshes build={build} />;
+}
+
+/** The visor papers stay code-built: VisorLinks slides them and maps the links onto them. */
+export function VisorPapers() {
+  return <Meshes build={buildPapers} />;
 }
