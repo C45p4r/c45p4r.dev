@@ -16,3 +16,7 @@ public/_ref/
 .playwright-mcp/
 test-results/
 playwright-report/
+
+# Blender working files (the cabin is built by scripts/blender; the .blend is a local convenience)
+*.blend
+*.blend1
