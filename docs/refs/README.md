@@ -62,8 +62,39 @@ What the drive uses, and where (the values are in `src/drive/road/layout.ts`, `M
 
 Not stated in Vol. 3, so taken from its drawings or still open: the chevron stripe width (0.46 of the pitch, as drawn) and the chevron outline width (200 mm, as for expressway junction edge lines, 5.6.4.5). The exact gantry clearance and the lane and marginal-strip widths are in Vol. 2, which isn't downloaded.
 
+## CT 200h cabin: public references (links only)
+
+Caspar no longer has the car, so these stand in for his own photos. Don't download or commit them. Australian, UK and Japanese sources show right-hand-drive cars. Some photos show people, so never trace or use those.
+
+| Link | What it's for |
+| --- | --- |
+| [CarExpert: 2018 CT 200h F Sport, interior](https://www.carexpert.com.au/lexus/ct/2018/f-sport/interior) | Australian (RHD) F Sport cabin |
+| [CarAdvice: 2018 CT 200h F Sport review](https://www.caradvice.com.au/604982/2018-lexus-ct200h-f-sport-review/) | Australian (RHD) F Sport review gallery: wheel, cluster, console |
+| [Auto Express: 2017 facelift review pictures](https://www.autoexpress.co.uk/101539/new-lexus-ct-200h-2017-facelift-review-pictures) | UK (RHD) facelift cabin and exterior |
+| [Car Watch (Impress): CT200h gallery](https://car.watch.impress.co.jp/img/car/docs/427/656/html/31.jpg.html) | Japanese (RHD) close-ups; step through the gallery for the console and panel |
+| [Lexus Enthusiast: 2018 CT 200h photo gallery](https://lexusenthusiast.com/2017/06/15/photo-gallery-the-updated-2018-lexus-ct-200h/) | Facelift press photos, interior and exterior (LHD and RHD mixed) |
+| [Lexus UK: 2018 CT 200h launch release](https://media.lexus.co.uk/styling-safety-upgrades-lead-changes-2018-lexus-ct-200h-hybrid/) | Official release with high-resolution photos, editorial use only |
+| [Lexus Europe newsroom: the refreshed CT 200h](https://newsroom.lexus.eu/lexus-ct-200h-evolves-with-sportier-styling-interior-updates--innovative-equipment/) | F Sport trim and interior combinations |
+| [Toyota global newsroom: 2018 minor change](https://global.toyota/en/newsroom/lexus/34073822.html) | Facelift changes and the 10.3-inch screen |
+| [Lexus pressroom: Drive Mode Select](https://pressroom.lexus.com/lexus-ct-200h-offers-standard-drive-mode-select-with-four-driving-modes-acceleration-steering-feel-illumination-and-meter-style-change-based-on-driver-selection/) | How the cluster and dial change with the mode |
+| [Owner's manual: instrument cluster](https://www.manualslib.com/manual/1314933/Lexus-Ct200h.html?page=198) and [driving mode switch](https://www.manualslib.com/manual/1714670/Lexus-Ct200h.html?page=267) | Gauge layout, warning lamps, the dial's action |
+| [eBay: CT200h climate control units](https://www.ebay.com/b/HVAC-Controls-Control-Units-for-Lexus-CT200h/33545/bn_21346260) | Straight-on photos of the climate panel; the 2014–2020 part is 55900-76080 |
+| [wiperblades.co.uk: CT 200h blades](https://www.wiperblades.co.uk/lexus-ct-200h-windscreen-wiper-blades) | UK blade sizes |
+| [Lexus Parts Now: CT200h wiper parts](https://www.lexuspartsnow.com/oem-2017-lexus-ct200h-windshield_wiper.html) | Wiper arm and blade diagram |
+
+What they settle:
+
+- **Drive mode:**
+  - Turning the dial left gives ECO and turning it right gives SPORT; pressing it returns to NORMAL. EV has its own button.
+  - In ECO, NORMAL and EV, the cluster, the dial and a spotlight in the cluster are lit hybrid blue. In SPORT they all turn red.
+  - In SPORT, the left screen shows a tachometer in place of the hybrid system indicator, except while cruise control is on.
+- **Wipers (UK, RHD):**
+  - The driver's blade, on the right, is 26 in (660 mm) and the passenger's is 18 in (457 mm).
+  - Parked, they sit low along the base of the glass, mostly hidden under the bonnet's rear edge.
+- **F Sport trim:** two-tone Flare Red and Black leather is an F Sport combination, which matches Caspar's Black/Red.
+
 ## Still wanted
 
-- Caspar's own photos of his car: the centre panel straight on, the cluster at night in each mode, the phone mount.
+- Straight-on photos of the 2018 centre panel and the cluster at night in each mode, from an open source. The links above are the closest so far. Caspar no longer has the car.
 - Night dashcam footage of the IEC westbound (none found under an open licence): gantries, lane splits, barriers, the skyline ahead.
 - Font licences: the Transport typeface family and the Chinese face.
