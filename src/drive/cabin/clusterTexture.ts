@@ -3,7 +3,9 @@
  * central speedometer between two small screens). Left screen: the Hybrid System
  * Indicator (CHG / ECO / PWR), or the tachometer in Sport. Right screen: shift
  * position, the multi-information line, fuel at about 2/3 and 24 °C outside.
- * Blue rings in Eco/Normal, red in Sport.
+ * Blue rings in Eco/Normal, red in Sport. Lamps: READY, ECO, SPORT, EV, TRC OFF and
+ * the turn arrows. With the car off it's dark but for the blinking security light;
+ * at start-up its backlight fades in while the needles sweep.
  *
  * The canvas covers the binnacle opening, photo pixels x 545–885, y 335–470, at
  * 3 canvas pixels per photo pixel, so positions below are photo pixels × 3.
@@ -20,7 +22,10 @@ const px = (x: number) => (x - CLUSTER_RECT.x0) * S;
 const py = (y: number) => (y - CLUSTER_RECT.y0) * S;
 
 export type ClusterState = {
+  /** Where the speedometer needle points (it sweeps at start-up). */
   speedKmh: number;
+  /** The digital speed under the needle. */
+  readoutKmh: number;
   gear: Gear;
   mode: DriveMode;
   /** −1 (full regeneration) … 0 (ECO) … 1 (full power). */
@@ -29,7 +34,14 @@ export type ClusterState = {
   midLine: string;
   ready: boolean;
   ev: boolean;
-  signal: 'none' | 'left' | 'right';
+  trcOff: boolean;
+  /** Turn arrows lit right now (they blink with the flasher). */
+  left: boolean;
+  right: boolean;
+  /** 0 (car off, dark) … 1 (fully lit). */
+  backlight: number;
+  /** The security light, blinking while the car is off. */
+  security: boolean;
 };
 
 const FONT = SIGN_LATIN;
@@ -51,7 +63,13 @@ export class ClusterTexture {
 
   /** Redraw if anything visible changed. Returns true when the texture was updated. */
   draw(state: ClusterState): boolean {
-    const key = JSON.stringify({ ...state, speedKmh: Math.round(state.speedKmh), hybrid: Math.round(state.hybrid * 40) });
+    const key = JSON.stringify({
+      ...state,
+      speedKmh: Math.round(state.speedKmh * 2),
+      readoutKmh: Math.round(state.readoutKmh),
+      hybrid: Math.round(state.hybrid * 40),
+      backlight: Math.round(state.backlight * 20),
+    });
     if (key === this.last) return false;
     this.last = key;
     const c = this.ctx;
@@ -60,16 +78,31 @@ export class ClusterTexture {
     c.fillStyle = '#020306';
     c.fillRect(0, 0, W, H);
 
-    this.speedometer(c, state.speedKmh, accent);
-    if (state.mode === 'SPORT') this.tachometer(c, state, accent);
-    else this.hybridIndicator(c, state, accent);
-    this.infoScreen(c, state, accent);
+    if (state.backlight > 0) {
+      this.speedometer(c, state, accent);
+      if (state.mode === 'SPORT') this.tachometer(c, state, accent);
+      else this.hybridIndicator(c, state, accent);
+      this.infoScreen(c, state, accent);
+      if (state.backlight < 1) {
+        c.fillStyle = `rgba(2, 3, 6, ${1 - state.backlight})`;
+        c.fillRect(0, 0, W, H);
+      }
+    }
+    // Turn arrows and the security light are lamps of their own, lit whatever the backlight.
+    this.arrows(c, state);
+    if (state.security) {
+      c.fillStyle = '#ff2a2a';
+      c.beginPath();
+      c.arc(px(700), py(380), 1.6 * S, 0, Math.PI * 2);
+      c.fill();
+    }
 
     this.texture.needsUpdate = true;
     return true;
   }
 
-  private speedometer(c: CanvasRenderingContext2D, kmh: number, accent: string) {
+  private speedometer(c: CanvasRenderingContext2D, s: ClusterState, accent: string) {
+    const kmh = s.speedKmh;
     const cx = px(700);
     const cy = py(405);
     const r = 52 * S;
@@ -112,7 +145,7 @@ export class ClusterTexture {
     c.fillText('km/h', cx, cy + 22 * S);
     c.fillStyle = '#ffffff';
     c.font = `600 ${11 * S}px ${FONT}`;
-    c.fillText(String(Math.round(kmh)), cx, cy + 10 * S);
+    c.fillText(String(Math.round(s.readoutKmh)), cx, cy + 10 * S);
 
     const a = angle(kmh);
     c.strokeStyle = '#ff3b3b';
@@ -194,25 +227,43 @@ export class ClusterTexture {
       c.fillStyle = '#2ee07a';
       c.fillText('READY', cx - 12 * S, py(432));
     }
-    c.fillStyle = accent;
-    c.fillText(s.mode, cx + 14 * S, py(432));
+    // ECO lights green and SPORT red; Normal has no lamp.
+    if (s.mode !== 'NORMAL') {
+      c.fillStyle = s.mode === 'ECO' ? '#2ee07a' : accent;
+      c.fillText(s.mode, cx + 14 * S, py(432));
+    }
     if (s.ev) {
       c.fillStyle = '#2ee07a';
-      c.fillText('EV', cx, py(442));
+      c.fillText('EV', cx - 12 * S, py(442));
     }
-    if (s.signal !== 'none') {
-      c.fillStyle = '#2ee07a';
-      const x = s.signal === 'left' ? px(565) : px(835);
-      const dir = s.signal === 'left' ? -1 : 1;
+    if (s.trcOff) {
+      c.fillStyle = '#ffb21a';
+      c.fillText('TRC OFF', cx + 12 * S, py(442));
+    }
+  }
+
+  /** Turn arrows either side of the speedometer's top, below the hood's edge. */
+  private arrows(c: CanvasRenderingContext2D, s: ClusterState) {
+    c.fillStyle = '#2ee07a';
+    for (const [lit, x, dir] of [
+      [s.left, px(632), -1],
+      [s.right, px(768), 1],
+    ] as const) {
+      if (!lit) continue;
       c.beginPath();
-      c.moveTo(x + dir * 6 * S, py(352));
-      c.lineTo(x, py(347));
-      c.lineTo(x, py(357));
+      c.moveTo(x + dir * 7 * S, py(364));
+      c.lineTo(x, py(358));
+      c.lineTo(x, py(361.5));
+      c.lineTo(x - dir * 5 * S, py(361.5));
+      c.lineTo(x - dir * 5 * S, py(366.5));
+      c.lineTo(x, py(366.5));
+      c.lineTo(x, py(370));
+      c.closePath();
       c.fill();
     }
   }
 
-  private infoScreen(c: CanvasRenderingContext2D, s: ClusterState, accent: string) {
+  private infoScreen(c: CanvasRenderingContext2D, s: ClusterState, _accent: string) {
     const x0 = px(752);
     const x1 = px(850);
     const mid = (x0 + x1) / 2;
@@ -240,8 +291,5 @@ export class ClusterTexture {
     c.fillText('F', x1 - 4 * S, y + 1.5 * S);
     c.textAlign = 'left';
     c.fillText('24°C', x0 + 4 * S, py(424));
-    c.textAlign = 'right';
-    c.fillStyle = accent;
-    c.fillText(s.ev ? 'EV' : '', x1 - 4 * S, py(424));
   }
 }

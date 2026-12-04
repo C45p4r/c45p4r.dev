@@ -8,6 +8,8 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { MeshBasicMaterial } from 'three/webgpu';
+import { car, currentNotice, flasherOn, START_UP, startPhase } from '../car';
+import { drive } from '../sim';
 import { $drive, $page, LANE_PAGES } from '../state';
 import { CLUSTER_RECT, ClusterTexture, type ClusterState } from './clusterTexture';
 import { faces } from './faces';
@@ -18,9 +20,7 @@ import { outline } from './trace';
 function buildShell(): MeshSpec[] {
   // The blockout's binnacle and hood. The Blender cabin has its own.
   const { cluster, clusterHood } = faces;
-  const hood = outline(
-    'M518 366 Q556 298 704 294 Q866 298 908 366 L890 370 Q850 316 704 313 Q576 316 536 370 Z',
-  );
+  const hood = outline('M518 366 Q556 298 704 294 Q866 298 908 366 L890 370 Q850 316 704 313 Q576 316 536 370 Z');
   return [
     {
       name: 'cluster-binnacle',
@@ -36,8 +36,42 @@ export function ClusterShell() {
   return <Meshes build={buildShell} />;
 }
 
-/** What the cluster shows, derived from the drive snapshot. */
-export const clusterExtras = { hybrid: 0, signal: 'none' as ClusterState['signal'], midLine: '' };
+/** What the cluster shows, from the drive snapshot and the car's systems (car.ts). */
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+function clusterState(): ClusterState {
+  const d = $drive.get();
+  const on = car.power !== 'off';
+  const parked = d.phase === 'parked';
+  // Start-up: the needle sweeps to the end stop and back while the backlight fades in.
+  const sweep = car.power === 'starting' ? ease(startPhase(START_UP.sweepUp)) * (1 - ease(startPhase(START_UP.sweepDown))) : 0;
+  const hybrid = car.power === 'starting' ? sweep * 2 - 1 : parked ? 0 : Math.max(-1, Math.min(car.ev ? 0.3 : 1, 0.12 + drive.accel / 2.2));
+
+  const lanePage = d.lane === 5 ? '' : LANE_PAGES[d.lane].toUpperCase();
+  const lane = d.lane === 5 ? 'THROUGH LANE' : `${lanePage} LANE`;
+  let status = d.gantryMetres >= 0 ? `GANTRY ${Math.round(d.gantryMetres / 10) * 10} m · ${lane}` : lane;
+  if (car.pullOver && !parked) status = 'PULLING OVER · NEXT LAY-BY';
+  else if (d.phase === 'exiting') status = `EXIT · ${lanePage}`;
+  else if (parked) status = drive.parkedPage ? `PARKED · ${$page.get().toUpperCase()}` : 'PARKED';
+
+  const lit = flasherOn();
+  return {
+    speedKmh: car.power === 'starting' ? sweep * 220 : d.speedKmh,
+    readoutKmh: d.speedKmh,
+    gear: on ? d.gear : 'P',
+    mode: car.mode,
+    hybrid,
+    fuel: 0.68,
+    midLine: currentNotice() || status,
+    ready: car.power === 'on' || (car.power === 'starting' && car.startT >= START_UP.ready),
+    ev: car.ev,
+    trcOff: car.trcOff,
+    left: lit && (car.hazard || (on && d.signal < 0)),
+    right: lit && (car.hazard || (on && d.signal > 0)),
+    backlight: car.power === 'off' ? 0 : startPhase(START_UP.backlight),
+    security: car.power === 'off' && performance.now() % 2400 < 160,
+  };
+}
 
 export function Cluster() {
   const display = useMemo(() => new ClusterTexture(), []);
@@ -60,25 +94,9 @@ export function Cluster() {
   let lastDraw = 0;
   useFrame((state) => {
     const now = state.clock.elapsedTime;
-    if (now - lastDraw < 1 / 20) return;
+    if (now - lastDraw < 1 / 30) return;
     lastDraw = now;
-    const d = $drive.get();
-    const lanePage = d.lane === 5 ? '' : LANE_PAGES[d.lane].toUpperCase();
-    const lane = d.lane === 5 ? 'THROUGH LANE' : `${lanePage} LANE`;
-    let status = d.gantryMetres >= 0 ? `GANTRY ${Math.round(d.gantryMetres / 10) * 10} m · ${lane}` : lane;
-    if (d.phase === 'exiting') status = `EXIT · ${lanePage}`;
-    else if (d.phase === 'parked') status = `PARKED · ${$page.get().toUpperCase()}`;
-    display.draw({
-      speedKmh: d.speedKmh,
-      gear: d.gear,
-      mode: d.mode,
-      hybrid: clusterExtras.hybrid,
-      fuel: 0.68,
-      midLine: clusterExtras.midLine || status,
-      ready: true,
-      ev: false,
-      signal: clusterExtras.signal,
-    });
+    display.draw(clusterState());
   });
 
   return (
