@@ -7,7 +7,7 @@
  * - The glass is cut into cells (two layers: fine drizzle and fewer, bigger drops).
  *   Each cell has a seeded chance of a drop, a size, a place in the cell, and a
  *   rhythm at which a fresh drop lands there.
- * - Each wiper sweeps up and back every `interval` seconds. For any spot on the
+ * - Each wiper sweeps up and back every few seconds (Drizzle.tsx starts each stroke). For any spot on the
  *   glass the last time a blade passed over it follows from the sweep, and a drop
  *   only shows if it landed after that.
  * - A drop shows the scene behind it upside down and squeezed, the way a lens does
@@ -65,11 +65,17 @@ export const rain = {
   density: uniform(0.55),
   size: uniform(1),
   refraction: uniform(1),
-  interval: uniform(6),
+  /**
+   * When the current (or last) wiper stroke started, and the one before (look-clock
+   * seconds). Drizzle.tsx starts the strokes, so the interval can change (the fan
+   * sets it) without a blade jumping.
+   */
+  strokeStart: uniform(0),
+  prevStrokeStart: uniform(-6),
 };
 
 /** Seconds a blade takes to sweep up and back. */
-const STROKE = 1.2;
+export const STROKE = 1.2;
 
 type Wiper = { pivot: readonly [number, number]; r0: number; r1: number; top: number };
 
@@ -88,8 +94,7 @@ export const WIPERS: Wiper[] = [
 ];
 
 const t = lookTime;
-const cycle = floor(t.div(rain.interval));
-const inCycle = t.sub(cycle.mul(rain.interval));
+const inCycle = t.sub(rain.strokeStart);
 
 /** The blade's angle now: parked at π, up to `top` and back within STROKE. */
 function bladeAngle(w: Wiper) {
@@ -106,8 +111,8 @@ function lastWiped(p: Node<'vec2'>, w: Wiper) {
   const reached = r.greaterThan(w.r0).and(r.lessThan(w.r1)).and(phi.greaterThan(w.top));
   const up = asin(sqrt(clamp(float(Math.PI).sub(phi).div(sweep), 0, 1))).mul(STROKE / Math.PI);
   const down = float(STROKE).sub(up);
-  const start = cycle.mul(rain.interval);
-  const last = select(inCycle.lessThan(up), start.sub(rain.interval).add(down), select(inCycle.lessThan(down), start.add(up), start.add(down)));
+  const start = rain.strokeStart;
+  const last = select(inCycle.lessThan(up), rain.prevStrokeStart.add(down), select(inCycle.lessThan(down), start.add(up), start.add(down)));
   return select(reached, last, float(-1e6));
 }
 
