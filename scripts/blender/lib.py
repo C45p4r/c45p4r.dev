@@ -124,7 +124,8 @@ def clear_collection(name):
 
 
 def mesh_object(name, bm_or_data, mat_key, coll, smooth=False):
-    """Make an object from a bmesh (or (verts, faces)) with one material slot."""
+    """Make an object from a bmesh (or (verts, faces)) with one material slot, or with
+    one slot per key if `mat_key` is a list (faces carry their own material_index)."""
     me = bpy.data.meshes.new(name)
     if isinstance(bm_or_data, bmesh.types.BMesh):
         bm_or_data.to_mesh(me)
@@ -132,7 +133,8 @@ def mesh_object(name, bm_or_data, mat_key, coll, smooth=False):
     else:
         verts, faces = bm_or_data
         me.from_pydata(verts, [], faces)
-    me.materials.append(material(mat_key))
+    for key in [mat_key] if isinstance(mat_key, str) else mat_key:
+        me.materials.append(material(key))
     o = bpy.data.objects.new(name, me)
     coll.objects.link(o)
     for p in me.polygons:
@@ -160,3 +162,43 @@ def finish(o, bevel=0.0, segments=2, angle=35.0, weighted=True, subsurf=0):
         w = o.modifiers.new("normals", "WEIGHTED_NORMAL")
         w.keep_sharp = True
     return o
+
+
+def make(name, bm, mat, coll, matrix=None, bevel=0.0, segments=2, angle=35.0, smooth=False, weighted=True, part=None, group=None, solidify=0.0):
+    """One cabin part: the object, its placement, export grouping and finishing.
+
+    `part` names a mesh the drive finds by name; `group` joins parts that move together;
+    neither joins the static cabin. `solidify` gives a draped surface its thickness,
+    behind the face the eye sees.
+    """
+    o = mesh_object(name, bm, mat, coll, smooth=smooth)
+    if matrix is not None:
+        o.matrix_world = matrix
+    if part:
+        o["part"] = part
+    elif group:
+        o["group"] = group
+    if solidify:
+        s = o.modifiers.new("solidify", "SOLIDIFY")
+        s.thickness = solidify
+        s.offset = -1
+        s.use_even_offset = True
+    if bevel or weighted:
+        finish(o, bevel=bevel, segments=segments, angle=angle, weighted=weighted)
+    return o
+
+
+def replace_blockout(names):
+    """Hide the blockout parts a model part replaces, and leave them out of the export."""
+    coll = bpy.data.collections.get("blockout")
+    hidden = 0
+    if coll is None:
+        return hidden
+    # A list first: hiding objects while iterating all_objects cuts the loop short.
+    for o in list(coll.all_objects):
+        if o.name.split(".")[0] in names:
+            o["replaced"] = True
+            o.hide_set(True)
+            o.hide_render = True
+            hidden += 1
+    return hidden

@@ -252,3 +252,200 @@ def tube(points, radius, n=16, caps=True, bm=None):
         bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
+
+
+# --- Surfaces traced on the photo with a depth per pixel ------------------------
+
+
+def plane_through(a, b, c):
+    """A plane (point, unit normal) through three Blender points, normal toward the eye."""
+    a, b, c = Vector(a), Vector(b), Vector(c)
+    n = (b - a).cross(c - a).normalized()
+    if n.dot(a) > 0:
+        n = -n
+    return a, n
+
+
+def plane_depth(plane):
+    """Camera depth (as `at` takes it) where each photo pixel's ray meets the plane."""
+    o, n = plane
+
+    def depth(px, py):
+        d = eye(*ray(px, py))
+        return o.dot(n) / d.dot(n)
+
+    return depth
+
+
+def smin(a, b, k):
+    """Smooth minimum: like min(a, b), rounded over a band k wide."""
+    h = max(k - abs(a - b), 0.0) / k
+    return min(a, b) - h * h * k * 0.25
+
+
+def smax(a, b, k):
+    return -smin(-a, -b, k)
+
+
+def densify(poly, step):
+    """Insert points so no edge of the closed polygon is longer than `step`."""
+    out = []
+    for i, p in enumerate(poly):
+        q = poly[(i + 1) % len(poly)]
+        n = max(1, int(math.ceil(math.dist(p, q) / step)))
+        out += [(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n) for k in range(n)]
+    return out
+
+
+def inside(poly, x, y):
+    c = False
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % len(poly)]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def _seg_dist(px, py, a, b):
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    L = dx * dx + dy * dy
+    t = 0.0 if L == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+
+def draped(poly, depth, step=10.0, holes=(), material_of=None):
+    """A surface traced on the photo: the polygon (photo pixels) filled with triangles,
+    every vertex pushed along its eye ray to depth(px, py). Faces point at the eye, so a
+    Solidify modifier (offset -1) adds thickness behind. `material_of(px, py)` picks a
+    material slot per face (from its centroid). Returns a bmesh in Blender coordinates.
+    """
+    from mathutils.geometry import delaunay_2d_cdt
+
+    from lib import at
+
+    loops = [densify(poly, step)] + [densify(h, step * 0.6) for h in holes]
+    pts, edges, faces = [], [], []
+    for loop in loops:
+        base = len(pts)
+        pts += loop
+        edges += [(base + i, base + (i + 1) % len(loop)) for i in range(len(loop))]
+        faces.append(list(range(base, base + len(loop))))
+    xs = [p[0] for p in loops[0]]
+    ys = [p[1] for p in loops[0]]
+    all_edges = [(loop[i], loop[(i + 1) % len(loop)]) for loop in loops for i in range(len(loop))]
+    row = 0
+    y = min(ys) + step / 2
+    while y < max(ys):
+        x = min(xs) + (step / 2 if row % 2 else 0.0)
+        while x < max(xs):
+            if inside(loops[0], x, y) and not any(inside(h, x, y) for h in loops[1:]):
+                if min(_seg_dist(x, y, a, b) for a, b in all_edges) > step * 0.4:
+                    pts.append((x, y))
+            x += step
+        y += step * 0.866
+        row += 1
+    out = delaunay_2d_cdt([Vector(p) for p in pts], edges, faces, 1, 1e-5)
+    coords, tris = out[0], out[2]
+    bm = bmesh.new()
+    verts = [bm.verts.new(at(c.x, c.y, depth(c.x, c.y))) for c in coords]
+    for tri in tris:
+        cx = sum(coords[i].x for i in tri) / 3
+        cy = sum(coords[i].y for i in tri) / 3
+        if not inside(loops[0], cx, cy) or any(inside(h, cx, cy) for h in loops[1:]):
+            continue
+        vs = [verts[i] for i in tri]
+        a, b, c = (v.co for v in vs)
+        if (b - a).cross(c - a).dot((a + b + c) / 3) > 0:  # facing away from the eye
+            vs.reverse()
+        try:
+            f = bm.faces.new(vs)
+        except ValueError:
+            continue
+        if material_of:
+            f.material_index = material_of(cx, cy)
+    return bm
+
+
+def sweep_profile(curve, profile, forward=(0, 1, 0), caps=True, bm=None):
+    """Sweep a closed 2D profile along a 3D polyline (Blender points).
+
+    Profile points are (u, v): u along the outward normal (tangent x forward), v along
+    `forward` (made perpendicular to the curve). For an arch drawn left to right with
+    forward = car forward, u points up and out of the arch.
+    """
+    bm = bm or bmesh.new()
+    curve = [Vector(p) for p in curve]
+    fwd = Vector(forward).normalized()
+    rings = []
+    for i, c in enumerate(curve):
+        t = (curve[min(i + 1, len(curve) - 1)] - curve[max(i - 1, 0)]).normalized()
+        f = (fwd - t * fwd.dot(t)).normalized()
+        n = t.cross(f)
+        rings.append([bm.verts.new(c + n * u + f * v) for u, v in profile])
+    m = len(profile)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(m):
+            j = (k + 1) % m
+            bm.faces.new((a[k], a[j], b[j], b[k]))
+    if caps:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def uv_quad(frame, rect, z=0.0):
+    """A single quad over a photo-pixel rectangle (x0, y0, x1, y1) on a frame's plane, with
+    UVs 0..1 (u right, v up), for a live display texture."""
+    x0, y0, x1, y1 = rect
+    bm = bmesh.new()
+    corners = [(x0, y1, (0, 0)), (x1, y1, (1, 0)), (x1, y0, (1, 1)), (x0, y0, (0, 1))]
+    verts = [bm.verts.new((*frame.trace(px, py, z), z)) for px, py, _ in corners]
+    f = bm.faces.new(verts)
+    if f.normal.z < 0:
+        f.normal_flip()
+    uv = bm.loops.layers.uv.new("UVMap")
+    for loop in f.loops:
+        i = verts.index(loop.vert)
+        loop[uv].uv = corners[i][2]
+    return bm
+
+
+def slab_holes(poly, holes, z0, z1, bm=None):
+    """A slab (local metres) from z0 to z1 with openings through it."""
+    from mathutils.geometry import delaunay_2d_cdt
+
+    bm = bm or bmesh.new()
+    loops = [ccw(poly)] + [list(reversed(ccw(h))) for h in holes]
+    pts, edges, faces = [], [], []
+    for loop in loops:
+        base = len(pts)
+        pts += loop
+        edges += [(base + i, base + (i + 1) % len(loop)) for i in range(len(loop))]
+        faces.append(list(range(base, base + len(loop))))
+    out = delaunay_2d_cdt([Vector(p) for p in pts], edges, faces, 1, 1e-7)
+    coords, tris = out[0], out[2]
+    lo = [bm.verts.new((c.x, c.y, z0)) for c in coords]
+    hi = [bm.verts.new((c.x, c.y, z1)) for c in coords]
+    for tri in tris:
+        cx = sum(coords[i].x for i in tri) / 3
+        cy = sum(coords[i].y for i in tri) / 3
+        if not inside(loops[0], cx, cy) or any(inside(h, cx, cy) for h in loops[1:]):
+            continue
+        a, b, c = (coords[i] for i in tri)
+        t = list(tri) if (b - a).cross(c - a) > 0 else list(reversed(tri))
+        bm.faces.new([hi[i] for i in t])
+        bm.faces.new([lo[i] for i in reversed(t)])
+    # Walls: outer loop faces out, hole loops face into the opening. The output keeps the
+    # input points first, in order, so loop indices still address them.
+    base = 0
+    for loop in loops:
+        n = len(loop)
+        for i in range(n):
+            a, b = base + i, base + (i + 1) % n
+            bm.faces.new((lo[a], lo[b], hi[b], hi[a]))
+        base += n
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    return bm
