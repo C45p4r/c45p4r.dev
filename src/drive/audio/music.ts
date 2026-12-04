@@ -20,9 +20,12 @@ const DUCK = 0.3;
 const FADE_START = 2.5;
 const FADE_TAP = 0.25;
 
-/** The car's volume steps as gain: nearly linear, 12 (the default) ≈ 0.34, 40 = 1. */
+/**
+ * The car's volume steps as gain: 24 is the files as mastered, 12 (the default) about
+ * 7 dB down, 40 about 5 dB up (the master's limiter keeps it from clipping).
+ */
 export function volumeGain(volume: number): number {
-  return Math.pow(Math.max(0, volume) / 40, 0.9);
+  return Math.pow(Math.max(0, volume) / 24, 1.15);
 }
 
 /** An element can only be wired into the graph once, so its source node outlives the player. */

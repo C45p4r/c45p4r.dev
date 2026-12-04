@@ -63,6 +63,8 @@ declare global {
       car: typeof car;
       /** Presses a cockpit control by its part name, as a click would (set by the cockpit chunk once it's live). */
       press?: (name: string) => boolean;
+      /** The sound's nodes, once it's on (audio/Sound.tsx), for level checks. */
+      sound?: unknown;
     };
   }
 }

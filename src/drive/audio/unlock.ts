@@ -8,6 +8,9 @@
  */
 import { $sound } from '../state';
 
+/** Levels the scenes set for the sound to follow (0 … 1): the car park's tubes buzzing. */
+export const ambience = { buzz: 0 };
+
 /** The audio graph's roots, made on the first soundOn(). */
 export const core = { ctx: null as AudioContext | null, element: null as HTMLAudioElement | null };
 
