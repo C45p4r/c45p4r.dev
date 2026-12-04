@@ -19,6 +19,7 @@ Built from lofted sections:
 - separate parts for what moves or lights: the driver's door, the wheels, the lamps.
 """
 
+import itertools
 import math
 
 import bmesh
@@ -434,7 +435,8 @@ def decal(name, outline, centre, direction, proj, mat_key, coll, offset=0.003, d
     `offset` off it. `depth` > 0 gives it a lip, for lamps that stand proud.
     """
     d, right, up = view_frame(direction)
-    pts = [Vector(p) for p in outline]
+    # Split long edges, so the boundary follows the skin's curve instead of cutting a chord through it.
+    pts = densify([Vector(p) for p in outline], grid / 2)
     xs = [p.x for p in pts]
     ys = [p.y for p in pts]
     inner = []
@@ -445,7 +447,7 @@ def decal(name, outline, centre, direction, proj, mat_key, coll, offset=0.003, d
             inner.append(Vector((gx, gy)))
             gy += grid
         gx += grid
-    hole_pts = [[Vector(p) for p in h] for h in holes]
+    hole_pts = [densify([Vector(p) for p in h], grid / 2) for h in holes]
 
     def inside(q):
         return point_in(q, pts) and not any(point_in(q, h) for h in hole_pts)
@@ -497,6 +499,16 @@ def decal(name, outline, centre, direction, proj, mat_key, coll, offset=0.003, d
     return o
 
 
+def densify(poly, step):
+    """`poly` with points added along each edge, none more than `step` apart."""
+    out = []
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        k = max(1, math.ceil((b - a).length / step))
+        out += [a.lerp(b, j / k) for j in range(k)]
+    return out
+
+
 def point_in(q, poly):
     """Even-odd test: is 2D point `q` inside polygon `poly`?"""
     hit = False
@@ -522,21 +534,21 @@ def front_details(proj, coll):
     centre = (0, 3.0, 0)
     # The spindle grille: an upper trapezoid pinched at the bumper line, a wide lower mouth.
     grille = mirrored([(0.0, 0.70), (0.27, 0.695), (0.30, 0.675), (0.235, 0.585), (0.235, 0.565), (0.43, 0.365), (0.445, 0.335), (0.41, 0.31), (0.0, 0.305)])
-    decal("grille", grille, centre, ahead, proj, "carGrille", coll, offset=0.002, grid=0.03)
+    decal("grille", grille, centre, ahead, proj, "carGrille", coll, offset=0.005, grid=0.014)
     frame = mirrored([(0.0, 0.712), (0.28, 0.707), (0.318, 0.68), (0.25, 0.585), (0.25, 0.567), (0.445, 0.37), (0.462, 0.333), (0.42, 0.296), (0.0, 0.291)])
-    decal("grille-frame", frame, centre, ahead, proj, "carTrim", coll, offset=0.001, grid=0.03)
+    decal("grille-frame", frame, centre, ahead, proj, "carTrim", coll, offset=0.003, grid=0.014)
     # The badge: an ellipse ring with the L, on the grille's upper part.
     ring = ellipse_pts(0, 0.635, 0.062, 0.045)
-    decal("badge-front", ring, centre, ahead, proj, "carChrome", coll, offset=0.006, grid=0.012, holes=[ellipse_pts(0, 0.635, 0.052, 0.037)])
+    decal("badge-front", ring, centre, ahead, proj, "carChrome", coll, offset=0.008, grid=0.012, holes=[ellipse_pts(0, 0.635, 0.052, 0.037)])
     # The F Sport bumper's corner intakes, black, with the fog lamps in them.
     for sx in (1, -1):
         intake = [(sx * x, z) for x, z in ((0.5, 0.47), (0.7, 0.5), (0.79, 0.44), (0.78, 0.3), (0.62, 0.27), (0.48, 0.3), (0.53, 0.36))]
         if sx < 0:
             intake.reverse()
-        decal(f"intake-{'r' if sx > 0 else 'l'}", intake, centre, ahead, proj, "carGrille", coll, offset=0.002, grid=0.025)
+        decal(f"intake-{'r' if sx > 0 else 'l'}", intake, centre, ahead, proj, "carGrille", coll, offset=0.004, grid=0.012)
     # Fog lamps in the lower corners, each in a chrome L.
     for sx in (1, -1):
-        decal(f"fog-{'r' if sx > 0 else 'l'}", ellipse_pts(sx * 0.6, 0.39, 0.035, 0.03), centre, ahead, proj, "carLamp", coll, offset=0.004, grid=0.015)
+        decal(f"fog-{'r' if sx > 0 else 'l'}", ellipse_pts(sx * 0.6, 0.39, 0.035, 0.03), centre, ahead, proj, "carLamp", coll, offset=0.007, grid=0.012)
     # The front plate (Hong Kong: white), on the lower grille.
     decal("plate-front", [(-0.26, 0.37), (0.26, 0.37), (0.26, 0.26), (-0.26, 0.26)], centre, ahead, proj, "plateWhite", coll, offset=0.012, grid=0.05)
 
@@ -738,7 +750,11 @@ def driver_door(lower, green, coll):
 
 
 def interior(coll):
-    """A dark shell where the cabin model doesn't reach, and the driver's seat."""
+    """
+    A dark shell where the cabin model doesn't reach, and the front seats. Seen from
+    outside the intro draws this in place of the cabin model (which doesn't fit inside
+    this body everywhere), so it also has a plain dash and wheel under the windscreen.
+    """
     # Floor, headlining, the far door and the back: open in front (the cabin model is
     # there) and on the driver's side (the door opening).
     bm = bmesh.new()
@@ -780,14 +796,70 @@ def interior(coll):
             p.use_smooth = True
         parts.append(o)
 
-    x = EYE[0]
-    block("seat-cushion", (x, -0.48, 0.42), (0.36, 0.5, 0.11), -6, "leather")
-    for sx in (1, -1):
-        block("seat-bolster", (x + sx * 0.22, -0.48, 0.45), (0.09, 0.5, 0.15), -6, "interior")
-        block("seat-back-bolster", (x + sx * 0.22, -0.8, 0.8), (0.09, 0.14, 0.62), -18, "interior")
-    block("seat-back", (x, -0.82, 0.78), (0.36, 0.1, 0.6), -18, "leather")
-    block("headrest", (x, -0.95, 1.2), (0.26, 0.09, 0.18), -12, "interior")
-    return [shell] + parts
+    for x in (EYE[0], -EYE[0]):
+        block("seat-cushion", (x, -0.48, 0.42), (0.36, 0.5, 0.11), -6, "leather")
+        for sx in (1, -1):
+            block("seat-bolster", (x + sx * 0.22, -0.48, 0.45), (0.09, 0.5, 0.15), -6, "interior")
+            block("seat-back-bolster", (x + sx * 0.22, -0.8, 0.8), (0.09, 0.14, 0.62), -18, "interior")
+        block("seat-back", (x, -0.82, 0.78), (0.36, 0.1, 0.6), -18, "leather")
+        block("headrest", (x, -0.95, 1.2), (0.26, 0.09, 0.18), -12, "interior")
+    return [shell, dash(coll), steering_wheel(coll)] + parts
+
+
+def dash(coll):
+    """A plain dash from the steering wheel to the windscreen base, its top just under the glass."""
+    bm = bmesh.new()
+    ys = [0.3 + 0.05 * i for i in range(int((WS_BASE - 0.02 - 0.3) / 0.05) + 1)]
+    half, low = 0.72, 0.58
+
+    def top(y):
+        return min(1.0, ROOF(y) - 0.035)
+
+    rows = [[bm.verts.new((sx * half, y, z)) for sx, z in ((-1, low), (-1, top(y)), (1, top(y)), (1, low))] for y in ys]
+    for a, b in itertools.pairwise(rows):
+        for i in range(3):
+            bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+    bm.faces.new(rows[0])
+    bm.faces.new(list(reversed(rows[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("dash-plain")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("dash-plain", me)
+    o.data.materials.append(mat("interior"))
+    coll.objects.link(o)
+    return o
+
+
+def steering_wheel(coll, segments=28, sides=8):
+    """A plain rim where the cabin model's wheel is (370 mm across, facing the driver)."""
+    centre = Vector((0.392, 0.186, 0.918))
+    facing = (Vector(EYE) - centre).normalized()
+    turn = facing.to_track_quat("Z", "Y").to_matrix()
+    bm = bmesh.new()
+    rings = []
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        ring = []
+        for j in range(sides):
+            b = 2 * math.pi * j / sides
+            r = 0.17 + 0.016 * math.cos(b)
+            ring.append(bm.verts.new(centre + turn @ Vector((r * math.cos(a), r * math.sin(a), 0.016 * math.sin(b)))))
+        rings.append(ring)
+    for i in range(segments):
+        a, b = rings[i], rings[(i + 1) % segments]
+        for j in range(sides):
+            bm.faces.new((a[j], a[(j + 1) % sides], b[(j + 1) % sides], b[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("wheel-plain")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("wheel-plain", me)
+    o.data.materials.append(mat("interior"))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    coll.objects.link(o)
+    return o
 
 
 def join(objects, name):
