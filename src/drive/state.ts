@@ -23,9 +23,7 @@ export function pageFromPath(pathname: string): PageId {
 }
 
 /** The page the visitor is on. Set from the URL on every page load. */
-export const $page = atom<PageId>(
-  typeof location === 'undefined' ? 'home' : pageFromPath(location.pathname),
-);
+export const $page = atom<PageId>(typeof location === 'undefined' ? 'home' : pageFromPath(location.pathname));
 
 /** The visor paper under the pointer or keyboard focus; its 3D paper slides out a little. */
 export const $visorHover = atom<PageId | null>(null);
@@ -46,6 +44,8 @@ export const $viewReason = atom<ViewReason>((root?.dataset.viewReason as ViewRea
 export const $driveLive = atom(false);
 /** True once the cabin (the Blender model, or the code blockout in its place) is in the scene. */
 export const $cabinReady = atom(false);
+/** True once the cockpit's controls and screens (cockpit/, their own chunk) are live on the cabin model. */
+export const $cockpitReady = atom(false);
 
 function applyViewAttributes() {
   if (!root) return;
@@ -111,6 +111,8 @@ export const $drive = map({
   phase: 'cruise' as Phase,
   /** Metres to the next gantry, or -1 when none is ahead in this loop. */
   gantryMetres: -1,
+  /** Turn signal for a lane change under way: −1 left, 1 right, 0 none. */
+  signal: 0,
 });
 
 export type Backend = 'webgpu' | 'webgl' | '';

@@ -5,7 +5,8 @@
  *
  * It also ties the drive to the pages: parking at the lay-by opens that lane's page,
  * opening a page any other way (visor, link, URL, back button) parks the car there at
- * once, and returning home sets off again.
+ * once, and returning home sets off again. P or Space pulls over at the next lay-by
+ * with no page; Esc sets off from there.
  */
 import { useFrame } from '@react-three/fiber';
 import { navigate } from 'astro:transitions/client';
@@ -14,7 +15,8 @@ import { MathUtils } from 'three/webgpu';
 import { cameraMotion } from './camera/DriverCamera';
 import { JOINTS, placements } from './road/dressing';
 import { noise1 } from './rng';
-import { changeLane, drive, laneChangeState, parkAt, readout, rejoin, step, touch } from './sim';
+import { car, START_UP } from './car';
+import { changeLane, drive, laneChangeState, parkAt, pullOver, readout, rejoin, step, touch } from './sim';
 import { $drive, $page, $view, PAGE_LANES, PAGE_PATHS, type PageId } from './state';
 import { tune } from './tunables';
 
@@ -22,6 +24,7 @@ const LEFT = new Set(['a', 'A', 'ArrowLeft']);
 const RIGHT = new Set(['d', 'D', 'ArrowRight']);
 const GAS = new Set(['w', 'W', 'ArrowUp']);
 const BRAKE = new Set(['s', 'S', 'ArrowDown']);
+const PARK = new Set(['p', 'P', ' ']);
 
 function ignored(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return true;
@@ -50,8 +53,16 @@ function useKeyboard() {
         touch();
         held.add(GAS.has(e.key) ? 'gas' : 'brake');
         pedal();
-      } else if (e.key === 'Escape' && (drive.phase === 'cruise' || drive.phase === 'rejoining')) {
-        drive.autopilot = true;
+      } else if (PARK.has(e.key)) {
+        // Space on a focused link or button belongs to it.
+        if (e.key === ' ' && (e.target as HTMLElement | null)?.closest?.('a, button, summary')) return;
+        e.preventDefault();
+        if (!e.repeat) pullOver();
+      } else if (e.key === 'Escape') {
+        if (drive.phase === 'cruise' || drive.phase === 'rejoining') {
+          drive.autopilot = true;
+          car.pullOver = false;
+        } else if (drive.phase === 'parked' && !drive.parkedPage) rejoin();
       }
     };
     const up = (e: KeyboardEvent) => {
@@ -120,6 +131,15 @@ export function Driving() {
 
   useFrame((_, dt) => {
     step(dt);
+    car.flasherT = drive.frozen ? 0 : car.flasherT + Math.min(dt, 0.1);
+    // The start-up sequence runs on its own clock (held in golden frames); once it's done the car is ready.
+    if (car.power === 'starting' && !drive.frozen) {
+      car.startT += Math.min(dt, 0.1);
+      if (car.startT >= START_UP.done) {
+        car.power = 'on';
+        if (car.pendingRejoin) rejoin();
+      }
+    }
 
     const m = tune.motion;
     if (drive.frozen) {
@@ -141,10 +161,10 @@ export function Driving() {
     }
 
     const r = readout();
-    const key = `${r.speedKmh.toFixed(1)}|${r.lane}|${r.autopilot}|${r.phase}|${r.gantryMetres < 0 ? -1 : Math.round(r.gantryMetres)}`;
+    const key = `${r.speedKmh.toFixed(1)}|${r.lane}|${r.autopilot}|${r.phase}|${r.gantryMetres < 0 ? -1 : Math.round(r.gantryMetres)}|${r.signal}|${car.mode}`;
     if (key !== published) {
       published = key;
-      $drive.set({ ...$drive.get(), ...r });
+      $drive.set({ ...$drive.get(), ...r, mode: car.mode });
     }
   }, -200);
 
