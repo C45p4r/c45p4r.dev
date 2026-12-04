@@ -15,7 +15,8 @@ so the rim reads slightly oval and its top sits further away than its bottom.
 - Stalks behind the rim, on the column: wipers left, indicators right, cruise
   control lower right. Each is its own part, so the drive can move it.
 
-Every wheel object joins the export group "wheel", so the drive can turn the wheel.
+Every wheel object joins the export group "wheel", so the drive can turn the wheel,
+except the left audio pad and its MODE button, which are parts the drive presses.
 """
 
 import math
@@ -134,8 +135,10 @@ def main():
     for side, (px, py) in (("left", (559.6, 496.7)), ("right", (841.5, 498.0))):
         ring = ring_slab(F.traced(circle(px, py, 21, 48), 0.019), F.traced(circle(px, py, 16.5, 48), 0.019), 0.014, 0.0195)
         add(f"pad-bezel-{side}", ring, "panel", bevel=0.0008)
-        add(f"pad-{side}", slab(F.traced(circle(px, py, 16.2, 40), 0.02), 0.014, 0.0205)[0], "button", bevel=0.001)
-        add(f"pad-centre-{side}", slab(F.traced(circle(px, py, 8, 28), 0.022), 0.0205, 0.0225)[0], "button", bevel=0.0007)
+        # The left pad works the phone's player: its own parts, so the drive can press them.
+        pad, mode = ("wheel-audio-pad", "wheel-mode") if side == "left" else (None, None)
+        add(f"pad-{side}", slab(F.traced(circle(px, py, 16.2, 40), 0.02), 0.014, 0.0205)[0], "button", bevel=0.001, part=pad)
+        add(f"pad-centre-{side}", slab(F.traced(circle(px, py, 8, 28), 0.022), 0.0205, 0.0225)[0], "button", bevel=0.0007, part=mode)
     buttons = (
         (531, 526, 29, 14),
         (563.5, 526, 22, 14),
