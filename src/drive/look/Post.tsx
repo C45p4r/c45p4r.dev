@@ -4,7 +4,8 @@
  * HDR scene → bloom, its widest levels tinted warm red for halation, with a faint
  * colour fringe toward the edges → exposure and ACES tone mapping → a display-space
  * Wong Kar-wai grade (contrast, saturation, teal shadows, warm sodium highlights, a
- * slightly lifted teal-black) → film grain → vignette.
+ * slightly lifted teal-black, warmer with the driver's seat heater on) → film grain
+ * → vignette.
  *
  * It also draws the frame: its useFrame has a positive priority, which tells R3F to
  * stop rendering the scene itself. Every other useFrame in the drive is negative,
@@ -13,9 +14,20 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '@nanostores/react';
 import { useEffect, useMemo } from 'react';
-import { ACESFilmicToneMapping, type Camera, RenderPipeline, type Scene, SRGBColorSpace, type TextureNode, Vector3, type WebGPURenderer } from 'three/webgpu';
+import {
+  ACESFilmicToneMapping,
+  type Camera,
+  MathUtils,
+  RenderPipeline,
+  type Scene,
+  SRGBColorSpace,
+  type TextureNode,
+  Vector3,
+  type WebGPURenderer,
+} from 'three/webgpu';
 import { float, Fn, fract, length, luminance, mix, pass, rand, renderOutput, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { car } from '../car';
 import { $renderInfo, type Tier } from '../state';
 import { tune } from '../tunables';
 import { advanceLookTime, lookTime } from './clock';
@@ -30,6 +42,8 @@ const u = {
   lift: uniform(0),
   grain: uniform(0),
   vignette: uniform(0),
+  /** The driver's seat heater warms the grade a touch (car.ts), 0 … 1. */
+  warmth: uniform(0),
 };
 
 // Grade colours, as display-space (sRGB) values.
@@ -41,6 +55,8 @@ const shadowTint = uniform(SHADOW);
 const highlightTint = uniform(HIGHLIGHT);
 /** Black lands on this teal-black at lift 1. */
 const BLACK = vec3(0.031, 0.102, 0.122);
+/** The seat heater's warm cast at full heat. */
+const WARM = vec3(1.07, 1.0, 0.9);
 /** Halation red, for the widest bloom levels. */
 const HALO = new Vector3(1.0, 0.42, 0.22);
 /** How much each bloom level (fine → wide) takes the halation tint. */
@@ -54,15 +70,21 @@ const grade = Fn(([hdrColor]: [ReturnType<typeof vec4>]) => {
   const c0 = ldr.rgb.sub(0.5).mul(u.contrast).add(0.5).clamp(0, 1);
   const c1 = mix(vec3(luminance(c0)), c0, u.saturation).clamp(0, 1);
   const l = luminance(c1).clamp(0, 1);
-  const shadows = float(1).sub(smoothstep(0, 0.5, l)).mul(u.splitTone);
+  const shadows = float(1)
+    .sub(smoothstep(0, 0.5, l))
+    .mul(u.splitTone);
   const highlights = smoothstep(0.35, 1, l).mul(u.splitTone);
   const c2 = mix(c1, c1.mul(shadowTint), shadows);
-  const c3 = mix(c2, c2.mul(highlightTint), highlights);
+  const c3w = mix(c2, c2.mul(highlightTint), highlights);
+  const c3 = mix(c3w, c3w.mul(WARM), u.warmth);
   // Lifted black: 0 maps to the teal-black, 1 stays 1.
   const c4 = mix(BLACK.mul(u.lift), vec3(1), c3.clamp(0, 1));
   // Grain, strongest in the mids and shadows, new every frame (frozen in golden frames).
   const seed = fract(lookTime.mul(vec2(0.1234, 0.5678)));
-  const grain = rand(screenUV.add(seed)).sub(0.5).mul(u.grain).mul(float(1).sub(l.mul(0.6)));
+  const grain = rand(screenUV.add(seed))
+    .sub(0.5)
+    .mul(u.grain)
+    .mul(float(1).sub(l.mul(0.6)));
   // Vignette, round in screen space.
   const p = screenUV.sub(0.5).mul(vec2(screenSize.x.div(screenSize.y), 1));
   const vignette = float(1).sub(smoothstep(0.3, 1.0, length(p)).mul(u.vignette));
@@ -107,6 +129,7 @@ export function Post() {
     u.lift.value = t.lift;
     u.grain.value = t.grain;
     u.vignette.value = t.vignette;
+    u.warmth.value = MathUtils.damp(u.warmth.value, car.power === 'off' ? 0 : car.seatHeat[1] / 3, 1.5, dt);
     post.glow.strength.value = t.bloomStrength;
     post.glow.radius.value = t.bloomRadius;
     post.glow.threshold.value = t.bloomThreshold;

@@ -23,6 +23,7 @@ import {
   mx_noise_float,
   normalView,
   positionViewDirection,
+  positionWorld,
   rand,
   screenUV,
   smoothstep,
@@ -31,7 +32,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { HalfFloatType, LinearMipmapLinearFilter, type Node, RenderTarget, Vector2 } from 'three/webgpu';
+import { HalfFloatType, LinearMipmapLinearFilter, type Node, RenderTarget, Vector2, Vector3 } from 'three/webgpu';
 import { SEED } from '../rng';
 
 /** The layer of objects drawn into the road reflection. */
@@ -53,6 +54,15 @@ export const wet = {
   reflection: uniform(1),
   streak: uniform(0.07),
   ripple: uniform(0.003),
+};
+
+/**
+ * The hazard lights' orange glow on the wet road around the car's nose: a world
+ * position and a linear colour, black between flashes (kept current by Spill.tsx).
+ */
+export const hazardGlow = {
+  position: uniform(new Vector3(0, -100, 0)),
+  color: uniform(new Vector3(0, 0, 0)),
 };
 
 /** Streak taps along the screen's vertical, and their weights (a soft bell). */
@@ -108,8 +118,10 @@ export function wetSurface(lampLight: Node<'vec3'>, gloss: number) {
   const pooled = float(0.95 * gloss);
   const reflectivity = mix(damp.mul(wet.wetness), pooled, puddleMask);
   const albedo = materialColor.rgb.mul(mix(float(1), float(0.55), wet.wetness.mul(0.6).add(puddleMask.mul(0.4))));
+  // The flashers light the water more than the asphalt, fading over a few metres.
+  const hazard = hazardGlow.color.mul(positionWorld.distance(hazardGlow.position).div(-5).exp()).mul(reflectivity.add(0.12));
   return {
     color: albedo,
-    emissive: albedo.mul(lampLight).add(streaks.mul(fresnel).mul(reflectivity).mul(wet.reflection)),
+    emissive: albedo.mul(lampLight).add(streaks.mul(fresnel).mul(reflectivity).mul(wet.reflection)).add(hazard),
   };
 }

@@ -3,10 +3,12 @@
  * the two street lamps and the two signs that throw the most light in through the
  * glass right now, and the gantry's green panels while they're ahead. Each is
  * scored by how bright it is, how far away, and whether the glass lets it in at all
- * (seen from the dash and from the wheel).
+ * (seen from the dash and from the wheel). The hazard lights' amber pulse takes the
+ * first slot while they're lit.
  */
 import { useFrame } from '@react-three/fiber';
-import { Color, Vector3 } from 'three/webgpu';
+import { Color, Matrix4, Vector3 } from 'three/webgpu';
+import { car, flasherOn } from '../car';
 import { liveSigns } from '../city/City';
 import { pointAt } from '../road/centreline';
 import { GANTRY_S, laneCentre, LOOP } from '../road/layout';
@@ -16,6 +18,7 @@ import { lampHeads } from '../road/tile';
 import { drive } from '../sim';
 import { tune } from '../tunables';
 import { cabinGlow, spill, SPILL_COUNT, throughGlassCpu } from './cabinSpill';
+import { hazardGlow } from './wet';
 
 /**
  * Strengths. A lamp throws the same light as on the road (road/lamps.ts: its cut-off
@@ -31,6 +34,16 @@ const GANTRY_GREEN = new Color('#1f9a55');
 /** The city's glow in the cabin: a cool, slightly violet grey. */
 const GLOW = new Color('#9ca2c4');
 const GANTRY_HEIGHT = 6.5;
+/**
+ * The hazard lights: an amber pulse bounced off the wet road and in through the
+ * windscreen (a light ahead, at eye height), a little in the city glow, and a
+ * glow on the road around the nose (eye space; the eye is about 1.1 m up).
+ */
+const HAZARD = new Color('#ff7a12');
+const HAZARD_LIGHT = new Vector3(0.0, -0.05, -3.2);
+const HAZARD_NOSE = new Vector3(-0.35, -1.05, -2.6);
+const K_HAZARD = { cabin: 3.5, glow: 0.2, road: 1.4 };
+const eyeToWorld = new Matrix4();
 
 type Candidate = { p: Vector3; color: Color; score: number };
 
@@ -53,6 +66,15 @@ export function Spill() {
     const strength = tune.light.spill;
     cabinGlow.value.set(GLOW.r, GLOW.g, GLOW.b).multiplyScalar(tune.light.cabinGlow);
     const chosen: { p: Vector3; color: Color }[] = [];
+
+    // Hazard lights, while lit: they take the first slot.
+    const flash = car.hazard && flasherOn();
+    if (flash) {
+      chosen.push({ p: HAZARD_LIGHT, color: HAZARD.clone().multiplyScalar(K_HAZARD.cabin) });
+      cabinGlow.value.add(new Vector3(HAZARD.r, HAZARD.g, HAZARD.b).multiplyScalar(K_HAZARD.glow));
+      hazardGlow.position.value.copy(HAZARD_NOSE).applyMatrix4(eyeToWorld.copy(drive.worldToEye).invert());
+      hazardGlow.color.value.set(HAZARD.r, HAZARD.g, HAZARD.b).multiplyScalar(K_HAZARD.road);
+    } else hazardGlow.color.value.set(0, 0, 0);
 
     // Street lamps within reach.
     const lampList: Candidate[] = [];
