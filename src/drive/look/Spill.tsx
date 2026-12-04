@@ -16,6 +16,7 @@ import { lampFalloff } from '../road/lamps';
 import { lamps } from '../road/materials';
 import { lampHeads } from '../road/tile';
 import { drive } from '../sim';
+import { introHidesRoad } from '../intro/state';
 import { tune } from '../tunables';
 import { cabinGlow, spill, SPILL_COUNT, throughGlassCpu } from './cabinSpill';
 import { hazardGlow } from './wet';
@@ -63,6 +64,8 @@ function best(list: Candidate[], count: number): Candidate[] {
 
 export function Spill() {
   useFrame(() => {
+    // The car park intro lights the cabin itself.
+    if (introHidesRoad()) return;
     const strength = tune.light.spill;
     cabinGlow.value.set(GLOW.r, GLOW.g, GLOW.b).multiplyScalar(tune.light.cabinGlow);
     const chosen: { p: Vector3; color: Color }[] = [];

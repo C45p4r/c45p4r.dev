@@ -20,6 +20,7 @@ import { useMemo } from 'react';
 import { Matrix4, PerspectiveCamera, Vector2, Vector3, type WebGPURenderer } from 'three/webgpu';
 import { frameAt, pointAt } from '../road/centreline';
 import { drive } from '../sim';
+import { introHidesRoad } from '../intro/state';
 import { $renderInfo, type Tier } from '../state';
 import { tune } from '../tunables';
 import { REFLECT, reflectionSize, reflectionTarget, wet } from './wet';
@@ -79,7 +80,7 @@ export function WetRoad() {
     wet.reflection.value = t.reflection;
     wet.streak.value = t.streak;
     wet.ripple.value = t.ripple;
-    if (t.wetness <= 0 || t.reflection <= 0) return;
+    if (t.wetness <= 0 || t.reflection <= 0 || introHidesRoad()) return;
 
     // The mirror plane, in world space, then into eye space (where the scene lives).
     pointAt(drive.s, 0, 0, near);

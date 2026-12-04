@@ -29,6 +29,7 @@ import { float, Fn, fract, length, luminance, mix, pass, rand, renderOutput, scr
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { car } from '../car';
 import { $renderInfo, type Tier } from '../state';
+import { introLook } from '../intro/state';
 import { tune } from '../tunables';
 import { advanceLookTime, lookTime } from './clock';
 
@@ -121,7 +122,7 @@ export function Post() {
   useFrame((_, dt) => {
     advanceLookTime(dt);
     const t = tune.look;
-    u.exposure.value = t.exposure;
+    u.exposure.value = t.exposure * introLook.exposure;
     u.chroma.value = t.chroma;
     u.contrast.value = t.contrast;
     u.saturation.value = t.saturation;

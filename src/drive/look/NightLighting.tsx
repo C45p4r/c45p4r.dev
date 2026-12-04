@@ -8,6 +8,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { DirectionalLight, HemisphereLight } from 'three/webgpu';
 import { lamps } from '../road/materials';
+import { introLook } from '../intro/state';
 import { tune } from '../tunables';
 
 export function NightLighting() {
@@ -17,8 +18,8 @@ export function NightLighting() {
     const t = tune.light;
     lamps.strength.value = t.lampStrength;
     lamps.headGlow.value = t.headGlow;
-    if (ambient.current) ambient.current.intensity = t.ambient;
-    if (fill.current) fill.current.intensity = t.cabinFill;
+    if (ambient.current) ambient.current.intensity = t.ambient * introLook.ambient;
+    if (fill.current) fill.current.intensity = t.cabinFill * introLook.fill;
   }, -40);
   return (
     <>

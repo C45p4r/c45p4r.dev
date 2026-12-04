@@ -14,6 +14,7 @@ import { useEffect, useMemo } from 'react';
 import { Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { car, rainScale, wipeScale } from '../car';
 import { drive } from '../sim';
+import { introHidesRoad } from '../intro/state';
 import { tune } from '../tunables';
 import { lookHold, lookTime } from './clock';
 import { GLASS, glassNodes, rain, STROKE } from './rain';
@@ -63,7 +64,8 @@ export function Drizzle() {
     rain.refraction.value = r.refraction;
 
     const t = lookTime.value;
-    const resting = drive.phase === 'parked' || car.power !== 'on';
+    // Resting while parked, switched off, or still in the car park (out of the rain).
+    const resting = drive.phase === 'parked' || car.power !== 'on' || introHidesRoad();
     const every = resting ? Infinity : r.wipeEvery * wipeScale();
     if (!strokes.ready || drive.frozen || lookHold.at !== null || t < strokes.start) {
       // On the plain interval: the same strokes every time for a given clock.
