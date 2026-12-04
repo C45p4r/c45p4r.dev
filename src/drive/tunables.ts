@@ -55,6 +55,8 @@ export const DEFAULTS = {
     cabinFill: 0.8,
     /** Lamps, signs and the gantry spilling light into the cabin through the glass. */
     spill: 1.5,
+    /** The city's faint glow coming in through every window and bouncing around the cabin. */
+    cabinGlow: 0.35,
   },
   wet: {
     /** How wet the road is (0 dry, 1 just after rain). */
@@ -159,6 +161,7 @@ export const RANGES: {
     ambient: [0, 2, 0.01],
     cabinFill: [0, 2, 0.01],
     spill: [0, 4, 0.01],
+    cabinGlow: [0, 2, 0.01],
   },
   wet: {
     wetness: [0, 1, 0.01],

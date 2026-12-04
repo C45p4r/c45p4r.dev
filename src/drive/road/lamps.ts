@@ -29,6 +29,19 @@ function smoothstep(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * How much of a head's light reaches a point `d2` square metres away, `below` being
+ * how far under the head it lies (1 straight down, 0 level with it): the cut-off
+ * cone, the fade to the reach, and the distance falloff. Shared with the cabin's
+ * spill (look/Spill.tsx), so a lamp lights the dash as it lights the road.
+ */
+export function lampFalloff(below: number, d2: number): number {
+  if (d2 >= REACH2) return 0;
+  const cone = smoothstep(0.08, 0.55, below);
+  const window = (1 - d2 / REACH2) ** 2;
+  return (K * cone * window) / (d2 + 1);
+}
+
 export function lampLight(heads: readonly LampHead[]): LightFn {
   const l = new Vector3();
   return (p, n) => {
@@ -41,11 +54,7 @@ export function lampLight(heads: readonly LampHead[]): LightFn {
       const d = Math.sqrt(d2) || 1e-3;
       // Thin double-sided surfaces: light either face (deck normals point down).
       const facing = Math.abs(n.dot(l)) / d;
-      // How far below the head the point is: 1 straight down, 0 level with it.
-      const below = l.dot(h.up) / d;
-      const cone = smoothstep(0.08, 0.55, below);
-      const window = (1 - d2 / REACH2) ** 2;
-      const e = (K * facing * cone * window) / (d2 + 1);
+      const e = facing * lampFalloff(l.dot(h.up) / d, d2);
       if (h.sodium) sodium += e;
       else led += e;
     }

@@ -22,6 +22,9 @@ import { GLASS } from './rain';
 /** How many lights spill in at once. */
 export const SPILL_COUNT = 5;
 
+/** A faint fill on the whole cabin, the city's glow from every window bounced about (linear RGB), kept current by Spill.tsx. */
+export const cabinGlow = uniform(new Vector3(0, 0, 0));
+
 /** Kept current by Spill.tsx: positions in eye space, linear colours (RGB in x, y, z) already scaled by strength. */
 export const spill = {
   position: Array.from({ length: SPILL_COUNT }, () => uniform(new Vector3(0, 100, 0))),
@@ -75,7 +78,7 @@ function throughGlass(p: Node<'vec3'>, light: Node<'vec3'>): Node<'float'> {
 }
 
 /**
- * Spilled light leaving a cabin surface of the given albedo, roughness and metalness,
+ * Spilled light (and the cabin glow) leaving a cabin surface of the given albedo, roughness and metalness,
  * to add to its emission.
  */
 export function spillLight(albedo: Node<'vec3'>, roughness: number, metalness: number): Node<'vec3'> {
@@ -87,7 +90,7 @@ export function spillLight(albedo: Node<'vec3'>, roughness: number, metalness: n
   const specScale = Math.min(6, (shininess + 8) / (8 * Math.PI));
   const specColor = albedo.mul(metalness).add(vec3(0.04 * (1 - metalness)));
   const diffuse = albedo.mul(1 - metalness);
-  let sum: Node<'vec3'> = vec3(0);
+  let sum: Node<'vec3'> = diffuse.mul(cabinGlow);
   for (let i = 0; i < SPILL_COUNT; i++) {
     const light = spill.position[i];
     const toLight = light.sub(p);

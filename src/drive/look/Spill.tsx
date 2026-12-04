@@ -10,22 +10,26 @@ import { Color, Vector3 } from 'three/webgpu';
 import { liveSigns } from '../city/City';
 import { pointAt } from '../road/centreline';
 import { GANTRY_S, laneCentre, LOOP } from '../road/layout';
+import { lampFalloff } from '../road/lamps';
 import { lamps } from '../road/materials';
 import { lampHeads } from '../road/tile';
 import { drive } from '../sim';
 import { tune } from '../tunables';
-import { spill, SPILL_COUNT, throughGlassCpu } from './cabinSpill';
+import { cabinGlow, spill, SPILL_COUNT, throughGlassCpu } from './cabinSpill';
 
 /**
- * Strengths. A lamp matches the light baked into the road (1 at 9 m below a head,
- * road/lamps.ts), doubled; a sign is a flat emitter (brightness × area / distance²),
+ * Strengths. A lamp throws the same light as on the road (road/lamps.ts: its cut-off
+ * cone, reach and falloff, judged from the eye), so it only reaches the dash once it's
+ * high enough overhead; a sign is a flat emitter (brightness × area / distance²),
  * boosted so its colour reads on the leather; the gantry likewise. The `light.spill`
  * tunable scales them all.
  */
-const K = { lamp: 2 * 81, sign: 20, gantry: 20 * 30 };
+const K = { sign: 4, gantry: 20 * 30 };
 /** Where a lamp or sign is judged from: the dash top, the top of the wheel rim, the door beside the driver. */
 const SAMPLES = [new Vector3(-0.25, -0.03, -0.95), new Vector3(0, -0.08, -0.55), new Vector3(0.45, -0.2, -0.3)];
 const GANTRY_GREEN = new Color('#1f9a55');
+/** The city's glow in the cabin: a cool, slightly violet grey. */
+const GLOW = new Color('#9ca2c4');
 const GANTRY_HEIGHT = 6.5;
 
 type Candidate = { p: Vector3; color: Color; score: number };
@@ -47,16 +51,21 @@ function best(list: Candidate[], count: number): Candidate[] {
 export function Spill() {
   useFrame(() => {
     const strength = tune.light.spill;
+    cabinGlow.value.set(GLOW.r, GLOW.g, GLOW.b).multiplyScalar(tune.light.cabinGlow);
     const chosen: { p: Vector3; color: Color }[] = [];
 
     // Street lamps within reach.
     const lampList: Candidate[] = [];
     for (const head of lampHeads(drive.s + 15, drive.s + 75)) {
       eye.copy(head.p).applyMatrix4(drive.worldToEye);
+      const d2 = eye.lengthSq();
+      // The shader divides by its own distance², so carry the falloff without it.
+      const fall = lampFalloff(eye.y / Math.sqrt(d2), d2) * d2;
+      if (fall <= 0) continue;
       const vis = visibility(eye);
       if (vis <= 0) continue;
-      const color = (head.sodium ? lamps.sodium.value : lamps.led.value).clone().multiplyScalar(K.lamp * tune.light.lampStrength);
-      lampList.push({ p: eye.clone(), color, score: (vis * color.r + vis * color.g) / eye.lengthSq() });
+      const color = (head.sodium ? lamps.sodium.value : lamps.led.value).clone().multiplyScalar(fall * tune.light.lampStrength);
+      lampList.push({ p: eye.clone(), color, score: (vis * (color.r + color.g)) / d2 });
     }
     for (const c of best(lampList, 2)) chosen.push(c);
 
