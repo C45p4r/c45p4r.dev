@@ -43,7 +43,7 @@ function build(): MeshSpec[] {
   return [
     { name: 'dash-top', geometry: top.slab(dashTop, -0.04), material: mat.shellLight },
     { name: 'dash-passenger-face', geometry: passenger.slab(passengerFace, -0.04), material: mat.shell },
-    { name: 'dash-silver-trim', geometry: passenger.slab(trim, 0.008, 0.002), material: mat.silver },
+    { name: 'dash-silver-trim', geometry: passenger.slab(trim, 0.008, 0.002), material: mat.naguri },
     { name: 'dash-knee', geometry: knee.slab(kneeFace, -0.04), material: mat.shell },
     { name: 'column-shroud', geometry: column.slab(shroud, -0.12), material: mat.recess },
   ];

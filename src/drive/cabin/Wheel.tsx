@@ -31,7 +31,7 @@ function build(): MeshSpec[] {
   const rim = new TorusGeometry(RIM.outerM - tube, tube, 14, 72);
   const q = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), toEye);
   rim.applyMatrix4(new Matrix4().compose(centre, q, new Vector3(1, 1, 1)));
-  add('wheel-rim', rim, mat.leather);
+  add('wheel-rim', rim, mat.wheelLeather);
 
   // Side spokes and their button pads.
   add('spoke-left', spokePlane.slab(outline('M492 470 L592 466 L594 566 L500 560 Z'), -0.03), mat.panel);

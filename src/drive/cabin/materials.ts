@@ -1,39 +1,94 @@
 /**
- * Blockout materials: clay-like matte greys at a few distinct values so parts read
- * apart in review (the real trim is near-black; that comes with the look milestone),
- * plus the emissive pieces (cluster, screens, POWER ring, hazard). No textures.
+ * Cabin materials: the CT200h F Sport in Black/Red, at night. The blacks are real
+ * blacks (2–5% reflectance, like black plastic and leather), not pure black.
+ *
+ * - Black soft-touch dash, door and console; a satin-black bezel plastic; the black
+ *   headliner and visor of the F Sport.
+ * - Red leather (#6E1117) on the knee pads, armrests and door insert, catching the
+ *   neon; black perforated leather on the wheel rim.
+ * - Naguri aluminium on the dash trim (Caspar's car): the chisel-carved ripple of
+ *   the Japanese craft, drawn procedurally in the trim's own plane; satin aluminium
+ *   on the shift lever, dial, lower spoke and switch surrounds; chrome rings.
+ *
+ * Every lit part reflects a small painted night (environment.ts) and adds the light
+ * spilling in through the glass (look/cabinSpill.ts). The emissive parts (cluster,
+ * screens, POWER ring, hazard) are unlit. No textures.
  */
-import { Color, DoubleSide, MeshBasicMaterial, MeshStandardMaterial } from 'three/webgpu';
+import { float, fract, fwidth, materialColor, mix, positionWorld, smoothstep, vec3 } from 'three/tsl';
+import { Color, DoubleSide, MeshBasicMaterial, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { spillLight } from '../look/cabinSpill';
+import { cabinEnvironment } from './environment';
+
+const environment = cabinEnvironment();
+
+type Surface = { roughness: number; metalness?: number; env?: number };
 
 // Double-sided: traced slabs come from several projections and some are seen from behind.
-const matte = (hex: string, roughness = 0.92, metalness = 0) =>
-  new MeshStandardMaterial({ color: new Color(hex), roughness, metalness, side: DoubleSide });
+function surface(hex: string, { roughness, metalness = 0, env = 0.35 }: Surface, colorNode?: Node<'vec3'>): MeshStandardNodeMaterial {
+  const m = new MeshStandardNodeMaterial({ color: new Color(hex), roughness, metalness, side: DoubleSide });
+  m.envMap = environment;
+  m.envMapIntensity = env;
+  const albedo = colorNode ?? materialColor.rgb;
+  if (colorNode) m.colorNode = colorNode;
+  m.emissiveNode = spillLight(albedo, roughness, metalness);
+  return m;
+}
+
+/**
+ * Naguri: the chisel-cut scallops of the Japanese craft, in rows offset half a cut
+ * so their rims interlock like scales. Each cut is a shallow dish about 9 mm wide
+ * and 6 mm tall: its upper rim catches the light, and it darkens down into the
+ * dish. Drawn in eye space (the trim runs across the car, facing back), and faded
+ * to its average where a cut is smaller than a few pixels.
+ */
+function naguri(): Node<'vec3'> {
+  const p = positionWorld;
+  const gy = p.y.mul(170);
+  const row = gy.floor();
+  const gx = p.x
+    .mul(110)
+    .add(fract(row.mul(0.5)))
+    .add(fract(row.mul(0.618)).mul(0.25));
+  const fx = fract(gx).sub(0.5).mul(2);
+  // Distance below this cut's arched rim (negative: the bottom of the cut above).
+  const rim = float(1).sub(fx.mul(fx).mul(0.35));
+  const d = rim.sub(fract(gy));
+  const w = fwidth(gy).max(1e-4).toVar();
+  const lit = smoothstep(w.negate(), w.add(0.04), d).mul(smoothstep(0.85, 0.1, d));
+  const shade = mix(float(0.5), float(1.2), lit);
+  const ripple = mix(shade, float(0.78), smoothstep(0.15, 0.45, w));
+  return vec3(0.66, 0.67, 0.69).mul(ripple);
+}
 
 export const mat = {
-  /** Dash body, door, console sides. */
-  shell: matte('#5c5d64'),
-  /** Upper dash surfaces and pillar trim, a step lighter so edges read. */
-  shellLight: matte('#74757c'),
-  /** Bezels and panels that sit on the shell. */
-  panel: matte('#4a4b52'),
+  /** Dash body, door, console sides: black soft-touch. */
+  shell: surface('#38383c', { roughness: 0.72, env: 0.3 }),
+  /** Upper dash, cluster hood, pillar trim: the same black, a touch more matte. */
+  shellLight: surface('#3c3c40', { roughness: 0.8, env: 0.25 }),
+  /** Bezels and panels that sit on the shell: satin black. */
+  panel: surface('#29292d', { roughness: 0.38, env: 0.6 }),
   /** Openings: vent throats, slots, recesses. */
-  recess: matte('#1e1e22'),
+  recess: surface('#101012', { roughness: 0.95, env: 0.05 }),
   /** Physical buttons and stalks. */
-  button: matte('#8e8f96'),
-  /** Leather: knee pads, armrests, wheel rim, door insert (red in the real car). */
-  leather: matte('#68696f', 0.85),
-  /** Satin-silver trim, the wheel's lower spoke, the shift lever. */
-  silver: matte('#b9bdc5', 0.55, 0.15),
+  button: surface('#3e3e43', { roughness: 0.5, env: 0.4 }),
+  /** Red leather: knee pads, armrests, door insert. */
+  leather: surface('#6E1117', { roughness: 0.52, env: 0.35 }),
+  /** The wheel rim's black perforated leather. */
+  wheelLeather: surface('#353538', { roughness: 0.56, env: 0.45 }),
+  /** Satin aluminium: the shift lever, drive-mode dial, lower spoke, switch surrounds. */
+  silver: surface('#a6aab0', { roughness: 0.34, metalness: 1, env: 0.8 }),
+  /** Naguri aluminium trim. */
+  naguri: surface('#a8abb0', { roughness: 0.3, metalness: 1, env: 1.1 }, naguri()),
   /** Chrome rings and the door handle. */
-  chrome: matte('#dfe2e7', 0.35, 0.3),
-  /** The white body paint (door mirror housing). */
-  paint: matte('#f1f2f4', 0.6),
-  /** Dark glass: mirrors, screen faces when off. */
-  glass: matte('#171a2a', 0.3),
-  /** Headliner and visor. */
-  headliner: matte('#808188', 1),
+  chrome: surface('#e2e4e8', { roughness: 0.12, metalness: 1, env: 1 }),
+  /** The white body paint (door mirror housing), under clear coat. */
+  paint: surface('#eef0f2', { roughness: 0.3, env: 0.6 }),
+  /** Mirror glass. */
+  glass: surface('#2a2e38', { roughness: 0.04, metalness: 1, env: 0.9 }),
+  /** Headliner and visor: the F Sport's black. */
+  headliner: surface('#333336', { roughness: 1, env: 0 }),
   /** Paper in the visor pouch. */
-  paper: matte('#e2dfd6', 1),
+  paper: surface('#e2dfd6', { roughness: 1, env: 0 }),
 
   // Emissive parts (unlit).
   screen: new MeshBasicMaterial({ color: new Color('#0f1c38'), side: DoubleSide }),
