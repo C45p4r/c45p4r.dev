@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import Drive from '../drive/Drive';
+import Intro from '../components/Intro.astro';
 import LitePoster from '../components/LitePoster.astro';
 import ViewToggle from '../components/ViewToggle.astro';
 import Visor from '../components/Visor.astro';
@@ -26,6 +27,9 @@ const { title = 'c45p4r.dev', description = 'Portfolio of Caspar — AI engineer
       Pick the view before first paint: Simple view for a remembered choice, reduced
       motion, or a portrait phone; otherwise the drive (the island may still fall back
       if the browser has neither WebGPU nor WebGL 2). ?view=simple|drive overrides.
+      Then the car park intro: the first visit to the home page in the drive view gets
+      the title card and the intro (?intro=0 skips it, ?intro=1 forces it); golden
+      frame 1 opens straight onto it, other golden frames skip it.
     -->
     <script is:inline>
       (() => {
@@ -42,6 +46,18 @@ const { title = 'c45p4r.dev', description = 'Portfolio of Caspar — AI engineer
         }
         root.dataset.view = view;
         root.dataset.viewReason = reason;
+
+        const query = new URLSearchParams(location.search);
+        const dev = !/(^|\.)c45p4r\.dev$/.test(location.hostname);
+        const golden = dev ? query.get('golden') : null;
+        let seen = null;
+        try { seen = localStorage.getItem('c45p4r:intro'); } catch {}
+        let intro = '';
+        if (view === 'drive' && location.pathname === '/') {
+          if (golden) intro = golden === '1' ? 'walk' : '';
+          else if (query.get('intro') === '1' || (query.get('intro') !== '0' && seen !== 'done')) intro = 'title';
+        }
+        if (intro) root.dataset.intro = intro;
       })();
     </script>
     <ClientRouter />
@@ -54,6 +70,7 @@ const { title = 'c45p4r.dev', description = 'Portfolio of Caspar — AI engineer
     </div>
     <Visor />
     <ViewToggle />
+    <Intro />
     <main id="content" tabindex="-1">
       <slot />
     </main>

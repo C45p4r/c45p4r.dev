@@ -37,6 +37,14 @@ const { headline, tagline } = Astro.props;
     font-size: clamp(0.75rem, 0.9vw, 0.9rem);
     opacity: 0.8;
   }
+  /* Out of sight during the car park intro; it comes up as the car joins the Corridor. */
+  .hud {
+    transition: opacity 1.2s ease 0.6s;
+  }
+  :global(html[data-intro]) .hud {
+    opacity: 0;
+    transition: none;
+  }
   html[data-view='simple'] .hud {
     position: static;
     transform: none;

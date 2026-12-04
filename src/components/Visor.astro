@@ -152,6 +152,11 @@ const here = Astro.url.pathname.replace(/\/+$/, '') || '/';
       transform-origin: 0 0;
       pointer-events: auto;
     }
+    /* While the intro's eye is outside the driver's seat the papers aren't where these sit:
+       clicks there walk to the car instead (the links still work from the keyboard). */
+    :global(html:is([data-intro='title'], [data-intro='walk'], [data-intro='sit'], [data-intro='shot'])) .visor[data-placed] .visor__link {
+      pointer-events: none;
+    }
     /* The link is scaled down onto the paper, so its ring is drawn thick here. */
     .visor[data-placed] .visor__link:focus-visible {
       outline: 7px solid var(--hud);
