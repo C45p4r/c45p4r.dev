@@ -70,7 +70,8 @@ def main():
     # A-pillar and its seal.
     pillar = outline("M1000 -40 Q955 160 918 300 L990 334 Q1035 170 1095 -40 Z", 12)
     add("a-pillar", draped(pillar, pillar_surface, step=8), "headliner", solidify=0.02, bevel=0.003, smooth=True)
-    seal = outline("M1095 -40 L1128 -40 Q1064 190 1042 362 L1016 354 Q1038 180 1095 -40 Z", 12)
+    # Its inner edge follows the pillar trim's, tucked 6 px under it, so no gap opens between them.
+    seal = outline("M1095 -40 L1128 -40 Q1064 190 1042 362 L984 334 Q1029 170 1089 -40 Z", 12)
     add("door-seal", draped(seal, lambda x, y: pillar_depth(y) + 0.012, step=7), "recess", solidify=0.015, bevel=0.003, smooth=True)
 
     # Door mirror outside: the white housing around the glass, on its black sail.
