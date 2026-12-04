@@ -14,6 +14,7 @@ import { Driving } from './Driving';
 import { Drizzle } from './look/Drizzle';
 import { NightLighting } from './look/NightLighting';
 import { Post } from './look/Post';
+import { Spill } from './look/Spill';
 import { WetRoad } from './look/WetRoad';
 import { Treadmill } from './road/Treadmill';
 import { VisorLinks } from './cabin/VisorLinks';
@@ -132,6 +133,7 @@ export default function DriveCanvas() {
       <City />
       <WetRoad />
       <Blockout />
+      <Spill />
       <Drizzle />
       <VisorLinks />
       <Post />

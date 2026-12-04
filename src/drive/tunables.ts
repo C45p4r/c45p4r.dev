@@ -53,6 +53,8 @@ export const DEFAULTS = {
     ambient: 1.5,
     /** Cool city glow coming in through the windscreen onto the cabin. */
     cabinFill: 0.8,
+    /** Lamps, signs and the gantry spilling light into the cabin through the glass. */
+    spill: 1.5,
   },
   wet: {
     /** How wet the road is (0 dry, 1 just after rain). */
@@ -156,6 +158,7 @@ export const RANGES: {
     headGlow: [0, 12, 0.1],
     ambient: [0, 2, 0.01],
     cabinFill: [0, 2, 0.01],
+    spill: [0, 4, 0.01],
   },
   wet: {
     wetness: [0, 1, 0.01],

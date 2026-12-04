@@ -15,13 +15,21 @@ import { buildCityTile } from './blocks';
 import { facadeMaterial, warningLightMaterial } from './facade';
 import { farFrame } from './far';
 import { buildSignAtlas, signMaterial } from './signs';
+import type { SignLight } from './kit';
 import { buildSkyline, type CityMaterials } from './skyline';
 import { city, farFromEye } from './sky';
 
 const BEHIND = 1;
 const AHEAD = 10;
 
-type Tile = { k: number; group: Group; world: Matrix4 };
+type Tile = { k: number; group: Group; world: Matrix4; signs: SignLight[] };
+
+const live = new Map<number, Tile>();
+
+/** The signs beside the road right now, in world space, as light sources (for the cabin's spill). */
+export function* liveSigns(): Generator<SignLight> {
+  for (const t of live.values()) yield* t.signs;
+}
 
 function makeTile(k: number, atlas: ReturnType<typeof buildSignAtlas>, materials: CityMaterials): Tile {
   const world = matrixAt(k * TILE, 0, 0);
@@ -40,19 +48,21 @@ function makeTile(k: number, atlas: ReturnType<typeof buildSignAtlas>, materials
     mesh.layers.enable(REFLECT);
     group.add(mesh);
   }
-  return { k, group, world };
+  const signs = built.signLights.map((l) => ({ ...l, p: l.p.applyMatrix4(world) }));
+  return { k, group, world, signs };
 }
 
 function freeTile(t: Tile) {
   for (const o of t.group.children) if (o instanceof Mesh) o.geometry.dispose();
   t.group.removeFromParent();
+  live.delete(t.k);
 }
 
 const farWorld = new Matrix4();
 
 export function City() {
   const root = useRef<Group>(null);
-  const tiles = useRef(new Map<number, Tile>());
+  const tiles = useRef(live);
   const scene = useMemo(() => {
     const atlas = buildSignAtlas();
     const materials: CityMaterials = { facade: facadeMaterial(), signs: signMaterial(atlas), lights: warningLightMaterial() };

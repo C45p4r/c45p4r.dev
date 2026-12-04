@@ -114,8 +114,8 @@ function lampPosts(sA: number, sB: number): LampPost[] {
   return out;
 }
 
-/** Where each lit head's light leaves it, for baking. Reaches past the tile so pools continue across joins. */
-function lampHeads(s0: number, s1: number): LampHead[] {
+/** Where each lit head's light leaves it (for baking, and for the light spilling into the cabin), lamps within [s0 − 45, s1 + 45). */
+export function lampHeads(s0: number, s1: number): LampHead[] {
   return lampPosts(s0 - 45, s1 + 45)
     .filter((l) => !l.style.out)
     .map((l) => {

@@ -1,0 +1,98 @@
+/**
+ * Picks, every frame, the outside lights that spill into the cabin (look/cabinSpill.ts):
+ * the two street lamps and the two signs that throw the most light in through the
+ * glass right now, and the gantry's green panels while they're ahead. Each is
+ * scored by how bright it is, how far away, and whether the glass lets it in at all
+ * (seen from the dash and from the wheel).
+ */
+import { useFrame } from '@react-three/fiber';
+import { Color, Vector3 } from 'three/webgpu';
+import { liveSigns } from '../city/City';
+import { pointAt } from '../road/centreline';
+import { GANTRY_S, laneCentre, LOOP } from '../road/layout';
+import { lamps } from '../road/materials';
+import { lampHeads } from '../road/tile';
+import { drive } from '../sim';
+import { tune } from '../tunables';
+import { spill, SPILL_COUNT, throughGlassCpu } from './cabinSpill';
+
+/**
+ * Strengths. A lamp matches the light baked into the road (1 at 9 m below a head,
+ * road/lamps.ts), doubled; a sign is a flat emitter (brightness × area / distance²),
+ * boosted so its colour reads on the leather; the gantry likewise. The `light.spill`
+ * tunable scales them all.
+ */
+const K = { lamp: 2 * 81, sign: 20, gantry: 20 * 30 };
+/** Where a lamp or sign is judged from: the dash top, the top of the wheel rim, the door beside the driver. */
+const SAMPLES = [new Vector3(-0.25, -0.03, -0.95), new Vector3(0, -0.08, -0.55), new Vector3(0.45, -0.2, -0.3)];
+const GANTRY_GREEN = new Color('#1f9a55');
+const GANTRY_HEIGHT = 6.5;
+
+type Candidate = { p: Vector3; color: Color; score: number };
+
+const eye = new Vector3();
+
+function visibility(p: Vector3): number {
+  return Math.max(...SAMPLES.map((s) => throughGlassCpu(s, p)));
+}
+
+/** The best `count` candidates by score. */
+function best(list: Candidate[], count: number): Candidate[] {
+  return list
+    .filter((c) => c.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, count);
+}
+
+export function Spill() {
+  useFrame(() => {
+    const strength = tune.light.spill;
+    const chosen: { p: Vector3; color: Color }[] = [];
+
+    // Street lamps within reach.
+    const lampList: Candidate[] = [];
+    for (const head of lampHeads(drive.s + 15, drive.s + 75)) {
+      eye.copy(head.p).applyMatrix4(drive.worldToEye);
+      const vis = visibility(eye);
+      if (vis <= 0) continue;
+      const color = (head.sodium ? lamps.sodium.value : lamps.led.value).clone().multiplyScalar(K.lamp * tune.light.lampStrength);
+      lampList.push({ p: eye.clone(), color, score: (vis * color.r + vis * color.g) / eye.lengthSq() });
+    }
+    for (const c of best(lampList, 2)) chosen.push(c);
+
+    // Signs beside the road.
+    const signList: Candidate[] = [];
+    for (const s of liveSigns()) {
+      eye.copy(s.p).applyMatrix4(drive.worldToEye);
+      const d2 = eye.lengthSq();
+      if (d2 > 160 * 160) continue;
+      const vis = visibility(eye);
+      if (vis <= 0) continue;
+      const color = s.color.clone().multiplyScalar(s.power * K.sign * tune.city.signs);
+      signList.push({ p: eye.clone(), color: color.multiplyScalar(vis), score: (s.power * vis) / d2 });
+    }
+    for (const c of best(signList, 2)) chosen.push(c);
+
+    // The gantry's panels, while ahead.
+    const loopStart = Math.floor(drive.s / LOOP) * LOOP;
+    for (const gs of [loopStart + GANTRY_S, loopStart + LOOP + GANTRY_S]) {
+      const ahead = gs - drive.s;
+      if (ahead < -5 || ahead > 150) continue;
+      pointAt(gs, (laneCentre(1) + laneCentre(5)) / 2, GANTRY_HEIGHT, eye).applyMatrix4(drive.worldToEye);
+      const vis = visibility(eye);
+      if (vis > 0) chosen.push({ p: eye.clone(), color: GANTRY_GREEN.clone().multiplyScalar(K.gantry * vis) });
+      break;
+    }
+
+    for (let i = 0; i < SPILL_COUNT; i++) {
+      const c = chosen[i];
+      if (c) {
+        spill.position[i].value.copy(c.p);
+        spill.color[i].value.set(c.color.r, c.color.g, c.color.b).multiplyScalar(strength);
+      } else {
+        spill.color[i].value.set(0, 0, 0);
+      }
+    }
+  }, -45);
+  return null;
+}

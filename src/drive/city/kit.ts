@@ -11,7 +11,7 @@
  * and cross-shaped blocks, older composite buildings covered in signs, a hotel with
  * its name down one edge, and glass offices with lit crowns.
  */
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three/webgpu';
+import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3, type Color } from 'three/webgpu';
 import type { Rng } from '../rng';
 import { FACE, type FaceKind } from './facade';
 import { SIGN_GLOW, type SignAtlas, type SignCell } from './signs';
@@ -29,6 +29,9 @@ export type Spec = {
   tint: number;
 };
 
+/** A sign as a light source: centre, average colour (linear) and power (brightness × area). */
+export type SignLight = { p: Vector3; color: Color; power: number };
+
 /** Kinds for the +X, −X, +Z and −Z sides, when they differ from the spec's. */
 type Sides = readonly [FaceKind, FaceKind, FaceKind, FaceKind];
 
@@ -44,6 +47,8 @@ export class CityWriter {
   private sSgn: number[] = [];
   private lPos: number[] = [];
   private lBlink: number[] = [];
+  /** Each sign's centre (output coordinates), colour and power, for the light it spills into the cabin. */
+  readonly signLights: SignLight[] = [];
   private m = new Matrix4();
   private readonly v = new Vector3();
   private readonly t = new Vector3();
@@ -148,6 +153,7 @@ export class CityWriter {
       [-1, 1, cell.u0, cell.v1],
     ] as const;
     const brightness = SIGN_GLOW[cell.style] * glow;
+    this.signLights.push({ p: this.c.clone().applyMatrix4(this.m), color: cell.color, power: brightness * w * h });
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const [a, b, u, v] = corners[i];
       this.put(this.sPos, this.c.x + this.t.x * a, this.c.y + hy * b, this.c.z + this.t.z * a);
@@ -195,6 +201,7 @@ export class CityWriter {
         ['sgn', this.sSgn, 2],
       ]),
       lights: geo(this.lPos, [['blink', this.lBlink, 1]]),
+      signLights: this.signLights,
     };
   }
 }

@@ -5,6 +5,7 @@
 import { $drive, $renderInfo } from '../state';
 import { lookHold } from '../look/clock';
 import { drive } from '../sim';
+import { spill } from '../look/cabinSpill';
 import { tune } from '../tunables';
 import { isProductionHost } from './gate';
 
@@ -55,6 +56,8 @@ declare global {
       visorShapes?: () => unknown;
       /** Screen position (CSS px) of the eye-space point behind photo pixel (px, py) at a depth. */
       projectPhoto?: (px: number, py: number, depth: number) => [number, number];
+      /** The lights spilling into the cabin this frame: eye-space position and linear colour. */
+      spill?: () => { p: number[]; c: number[] }[];
     };
   }
 }
@@ -72,5 +75,6 @@ export function installProbe() {
     holdLook: (seconds) => {
       lookHold.at = seconds;
     },
+    spill: () => spill.position.map((p, i) => ({ p: p.value.toArray(), c: spill.color[i].value.toArray() })),
   };
 }

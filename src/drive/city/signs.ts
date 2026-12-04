@@ -13,7 +13,7 @@
  * A few signs flicker like a failing tube, on the look clock (so golden frames hold still).
  */
 import { attribute, float, mix, mx_noise_float, step, texture, uv, vec3 } from 'three/tsl';
-import { CanvasTexture, DoubleSide, LinearMipmapLinearFilter, MeshBasicNodeMaterial, SRGBColorSpace } from 'three/webgpu';
+import { CanvasTexture, Color, DoubleSide, LinearMipmapLinearFilter, MeshBasicNodeMaterial, SRGBColorSpace } from 'three/webgpu';
 import { SIGN_CJK, SIGN_LATIN } from '../fonts';
 import { lookTime } from '../look/clock';
 import { rng, type Rng } from '../rng';
@@ -30,6 +30,8 @@ export type SignCell = {
   v1: number;
   vertical: boolean;
   style: SignStyle;
+  /** The sign's average colour, linear (for the light it throws). */
+  color: Color;
 };
 
 const SIZE = 2048;
@@ -163,6 +165,7 @@ function cell(b: Box, vertical: boolean, style: SignStyle): SignCell {
     v1: 1 - (b.y + INSET) / SIZE,
     vertical,
     style,
+    color: new Color(),
   };
 }
 
@@ -192,6 +195,32 @@ export function buildSignAtlas(): SignAtlas {
       const c = cell(b, false, drawHorizontal(ctx, b, r, estate));
       (estate ? out.estate : out.horizontal).push(c);
     }
+  }
+
+  // Each sign's average colour, from a small copy of the atlas.
+  const small = document.createElement('canvas');
+  small.width = small.height = SIZE / 32;
+  const sctx = small.getContext('2d', { willReadFrequently: true })!;
+  sctx.drawImage(canvas, 0, 0, small.width, small.height);
+  const pixels = sctx.getImageData(0, 0, small.width, small.height).data;
+  for (const c of [...out.vertical, ...out.horizontal, ...out.estate]) {
+    const x0 = Math.floor(c.u0 * small.width);
+    const x1 = Math.ceil(c.u1 * small.width);
+    const y0 = Math.floor((1 - c.v1) * small.height);
+    const y1 = Math.ceil((1 - c.v0) * small.height);
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * small.width + x) * 4;
+        const lin = new Color().setRGB(pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255, SRGBColorSpace);
+        sum[0] += lin.r;
+        sum[1] += lin.g;
+        sum[2] += lin.b;
+        n++;
+      }
+    }
+    c.color.setRGB(sum[0] / n, sum[1] / n, sum[2] / n);
   }
 
   const t = out.texture;
