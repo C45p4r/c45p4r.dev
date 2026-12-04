@@ -34,7 +34,20 @@ for (const node of root.listNodes()) {
 }
 for (const p of [...root.listNodes(), ...root.listMeshes(), ...root.listMaterials()]) p.setExtras({});
 
-await doc.transform(dedup(), weld(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 14, quantizeNormal: 8 }));
+// UVs only on the screens the cockpit draws into (canvas textures); prune would drop
+// them, since the model's materials carry no textures.
+const DISPLAYS = new Set(['screen-face', 'climate-display', 'audio-display', 'phone-screen']);
+for (const mesh of root.listMeshes()) {
+  if (DISPLAYS.has(mesh.getName())) continue;
+  for (const prim of mesh.listPrimitives()) for (const uv of prim.listSemantics().filter((s) => s.startsWith('TEXCOORD_'))) prim.setAttribute(uv, null);
+}
+
+await doc.transform(
+  dedup(),
+  weld(),
+  prune({ keepAttributes: true }),
+  meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 14, quantizeNormal: 8 }),
+);
 await io.write(output, doc);
 
 const kb = (p) => (statSync(p).size / 1024).toFixed(0);

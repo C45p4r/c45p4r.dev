@@ -75,6 +75,7 @@ MATERIAL_COLOURS = {
     "hazard": (0.58, 0.02, 0.03),
     "readout": (0.006, 0.025, 0.045),
     "phoneScreen": (0.018, 0.008, 0.045),
+    "led": (0.03, 0.02, 0.01),
     "clusterFace": (0.0, 0.0, 0.0),
 }
 METALS = {"silver", "naguri", "chrome", "glass"}

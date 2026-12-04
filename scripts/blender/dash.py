@@ -224,6 +224,18 @@ def main():
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             tri = f"M{cx - 5} {cy + 2.5} L{cx} {cy - 3} L{cx + 5} {cy + 2.5} Z" if "up" in name else f"M{cx - 5} {cy - 2.5} L{cx} {cy + 3} L{cx + 5} {cy - 2.5} Z"
             on_stack(f"{name}-arrow", outline(tri), 0.0158, 0.0163, "hazard" if "up" in name else "powerRing", part=name, weighted=False)
+    # Indicator LEDs at the buttons' right ends (the cockpit lights them).
+    leds = {
+        "climate-airflow": (203.8, 460.4),
+        "climate-dual": (200.5, 481.7),
+        "climate-ac": (224.5, 489),
+        "climate-recirc": (264.5, 489),
+        "climate-auto": (396.5, 489),
+        "climate-front": (428.5, 461.8),
+        "climate-rear": (428.5, 482.1),
+    }
+    for name, (lx, ly) in leds.items():
+        on_stack(f"{name}-led", round_rect(lx - 1.6, ly - 1.2, 3.2, 2.4, 0.8), 0.0158, 0.0162, "led", part=name, weighted=False)
     on_stack("climate-trim", outline("M160 500 L472 496 L470 510 L162 514 Z"), 0.0, 0.008, "naguri", bevel=0.0015)
 
     # Naguri trim along the passenger side, standing a little proud of the face.

@@ -79,6 +79,9 @@ def main():
     glass = outline("M1166 250 Q1182 239 1216 239 L1440 241 L1440 376 Q1250 380 1186 368 Q1160 332 1166 250 Z", 10)
     add("mirror-housing", draped(housing, d_mirror, step=10, holes=[glass]), "paint", solidify=0.07, bevel=0.008, segments=3, smooth=True, group="door-mirror")
     add("mirror-glass", draped(glass, lambda x, y: d_mirror(x, y) + 0.01, step=12), "glass", weighted=False, group="door-mirror")
+    # Indicator repeater along the housing's lower edge, lit by the cockpit when signalling.
+    repeater = outline("M1290 385 Q1370 388 1440 388 L1440 392 Q1370 393 1290 389 Z", 8)
+    add("mirror-repeater", draped(repeater, lambda x, y: d_mirror(x, y) - 0.004, step=10), "led", weighted=False, group="door-mirror")
     add("mirror-sail", draped(outline("M1040 332 L1102 300 L1112 388 L1046 372 Z"), d_sail, step=8), "recess", solidify=0.03, bevel=0.003)
 
     # Door trim with the beltline along its top.

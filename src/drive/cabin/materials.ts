@@ -96,6 +96,8 @@ export const mat = {
   hazard: new MeshBasicMaterial({ color: new Color('#c9282f') }),
   readout: new MeshBasicMaterial({ color: new Color('#0c2a3c') }),
   phoneScreen: new MeshBasicMaterial({ color: new Color('#24163a') }),
+  /** Indicator LEDs, off (the cockpit lights them per control). */
+  led: new MeshBasicMaterial({ color: new Color('#1c140c') }),
 };
 
 // Each material is named by its key, so the cabin model's material slots (Blender,
