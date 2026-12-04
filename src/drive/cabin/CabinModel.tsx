@@ -8,7 +8,7 @@
  * TSL materials, spill and glow with every code-built part. The loader and decoder
  * load in their own chunk, beside the scene.
  */
-import { use, useEffect } from 'react';
+import { lazy, Suspense, use, useEffect } from 'react';
 import type { Group, Material, Mesh } from 'three/webgpu';
 import { $cabinReady } from '../state';
 import { mat } from './materials';
@@ -40,8 +40,13 @@ async function load(): Promise<Group> {
 
 let model: Promise<Group> | undefined;
 
+// The cockpit's controls, lamps and screens: their own chunk, fetched alongside the model.
+const loadCockpit = () => import('../cockpit/Cockpit');
+const Cockpit = lazy(loadCockpit);
+
 /** Starts loading the model (once), so it can begin before the cabin mounts. */
 export function preloadCabinModel(): Promise<Group> {
+  if (!model) void loadCockpit();
   model ??= load();
   return model;
 }
@@ -50,5 +55,12 @@ export function preloadCabinModel(): Promise<Group> {
 export function CabinModel() {
   const scene = use(preloadCabinModel());
   useEffect(() => $cabinReady.set(true), []);
-  return <primitive object={scene} />;
+  return (
+    <>
+      <primitive object={scene} />
+      <Suspense fallback={null}>
+        <Cockpit model={scene} />
+      </Suspense>
+    </>
+  );
 }

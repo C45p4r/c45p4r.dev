@@ -1,0 +1,439 @@
+/**
+ * The 10.3-inch centre screen (brief: Centre panel): a heading-up nav map of the
+ * road the car is on, with the pages as destinations, and a boot splash at start-up.
+ *
+ * - The map is drawn from the road layout itself (road/layout.ts): the five lanes,
+ *   the page lanes splitting off to the lay-by and back, the gantry, the harbour on
+ *   the right and North Point's streets on the left. Distances across the road are
+ *   drawn nine times larger than along it, as lane guidance widens a road.
+ * - Pins at the lay-by for each page, and a destination list beside the map. The
+ *   Remote Touch moves a cursor over them; pressing it (or clicking the screen) sets
+ *   off for that page. MENU opens a menu of the pages.
+ * - Boot: the c45p4r splash fades in and out, then the map comes up.
+ */
+import { car, clockText, START_UP, startPhase, STATIONS } from '../car';
+import { SIGN_LATIN } from '../fonts';
+import { GANTRY_S, LANE, LAYBY_S, laneCentre, lanePosition, LOOP, loopS, slipShift } from '../road/layout';
+import { drive, laneAt } from '../sim';
+import { PAGE_LANES, type PageId } from '../state';
+import type { Display } from './screens';
+
+export type Destination = Exclude<PageId, 'home'>;
+export const DESTINATIONS: { page: Destination; label: string; pin: string }[] = [
+  { page: 'work', label: 'Work', pin: 'W' },
+  { page: 'notes', label: 'Notes', pin: 'N' },
+  { page: 'cv', label: 'CV', pin: 'CV' },
+  { page: 'about', label: 'About', pin: 'A' },
+  { page: 'contact', label: 'Contact', pin: '@' },
+];
+
+export type Target = { kind: 'page'; page: Destination } | { kind: 'map' };
+
+/** The Remote Touch cursor (canvas px), the menu, and what the cursor is over. */
+export const nav = {
+  cursor: { x: -1, y: -1 },
+  menu: false,
+  hover: null as Target | null,
+  /** Where the targets were drawn last frame, for hit tests. */
+  hits: [] as { target: Target; x: number; y: number; w: number; h: number; round?: boolean }[],
+};
+
+const C = {
+  land: '#0b1324',
+  street: '#18223a',
+  water: '#0a2346',
+  waterInk: 'rgba(120, 170, 230, 0.55)',
+  road: '#c28a3e',
+  roadEdge: '#7a5523',
+  lane: 'rgba(40, 24, 6, 0.55)',
+  ink: '#e8eefb',
+  muted: 'rgba(200, 214, 240, 0.6)',
+  panel: '#0a1228',
+  rule: 'rgba(160, 190, 240, 0.16)',
+  accent: '#3aa0ff',
+  gantry: '#1f9a55',
+  pin: '#3aa0ff',
+};
+
+function font(c: CanvasRenderingContext2D, size: number, weight = 500) {
+  c.font = `${weight} ${Math.round(size)}px ${SIGN_LATIN}`;
+}
+
+/** Metres to the next lay-by (0 when parked at it). */
+function toLayby(): number {
+  const l = loopS(drive.s);
+  if (drive.phase === 'parked') return 0;
+  return l <= LAYBY_S ? LAYBY_S - l : LOOP - l + LAYBY_S;
+}
+
+function distanceText(m: number): string {
+  if (m < 1) return 'Here';
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+function drawMap(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number) {
+  const ky = h / 420; // px per metre along the road: ~360 m ahead, ~60 m behind
+  const kx = ky * 9; // px per metre across it, so each lane has room for its pin
+  const carY = y0 + h * 0.84;
+  const midX = x0 + w * 0.5;
+  const centreM = laneCentre(3.2);
+  const sx = (x: number) => midX + (x - centreM) * kx;
+  const sy = (s: number) => carY - (s - drive.s) * ky;
+
+  c.save();
+  c.beginPath();
+  c.rect(x0, y0, w, h);
+  c.clip();
+  c.fillStyle = C.land;
+  c.fillRect(x0, y0, w, h);
+
+  const sFrom = drive.s - 70;
+  const sTo = drive.s + (carY - y0) / ky + 10;
+  const samples: number[] = [];
+  for (let s = Math.floor(sFrom / 6) * 6; s <= sTo; s += 6) samples.push(s);
+
+  // North Point's streets on the left: a parallel road and cross streets every 70 m.
+  const leftEdge = sx(laneCentre(1) - LANE / 2 - 7) - 10;
+  c.strokeStyle = C.street;
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(x0 + w * 0.12, y0);
+  c.lineTo(x0 + w * 0.12, y0 + h);
+  for (let s = Math.ceil(sFrom / 70) * 70; s <= sTo; s += 70) {
+    c.moveTo(x0, sy(s));
+    c.lineTo(leftEdge, sy(s));
+  }
+  c.stroke();
+
+  // The harbour on the right, its shore wandering a little.
+  const shore = (s: number) => sx(laneCentre(5) + LANE / 2) + 14 + 6 * Math.sin(s / 90);
+  c.fillStyle = C.water;
+  c.beginPath();
+  c.moveTo(x0 + w, sy(samples[0]));
+  samples.forEach((s) => c.lineTo(shore(s), sy(s)));
+  c.lineTo(x0 + w, sy(samples[samples.length - 1]));
+  c.closePath();
+  c.fill();
+
+  // The road: the page lanes (they split off to the lay-by and back) and the through lane.
+  const band = (left: (s: number) => number, right: (s: number) => number) => {
+    c.beginPath();
+    samples.forEach((s, i) => (i ? c.lineTo(sx(left(s)), sy(s)) : c.moveTo(sx(left(s)), sy(s))));
+    [...samples].reverse().forEach((s) => c.lineTo(sx(right(s)), sy(s)));
+    c.closePath();
+    c.fillStyle = C.road;
+    c.fill();
+    c.strokeStyle = C.roadEdge;
+    c.lineWidth = 1.5;
+    c.stroke();
+  };
+  band(
+    (s) => laneCentre(1) - LANE / 2 + slipShift(s),
+    (s) => laneCentre(4) + LANE / 2 + slipShift(s),
+  );
+  band(
+    () => laneCentre(5) - LANE / 2,
+    () => laneCentre(5) + LANE / 2,
+  );
+  // Lane lines between the page lanes.
+  c.strokeStyle = C.lane;
+  c.lineWidth = 1;
+  c.setLineDash([4, 5]);
+  for (let lane = 1; lane < 4; lane++) {
+    c.beginPath();
+    samples.forEach((s, i) => {
+      const x = sx(laneCentre(lane) + LANE / 2 + slipShift(s));
+      if (i) c.lineTo(x, sy(s));
+      else c.moveTo(x, sy(s));
+    });
+    c.stroke();
+  }
+  c.setLineDash([]);
+
+  // The gantry and the lay-by pins, in each loop in view.
+  const loopBase = Math.floor(drive.s / LOOP) * LOOP;
+  for (const base of [loopBase - LOOP, loopBase, loopBase + LOOP]) {
+    const g = sy(base + GANTRY_S);
+    if (g > y0 - 10 && g < y0 + h + 10) {
+      c.fillStyle = '#d9dde6';
+      c.fillRect(sx(laneCentre(1) - LANE / 2) - 4, g - 1.5, sx(laneCentre(5) + LANE / 2) - sx(laneCentre(1) - LANE / 2) + 8, 3);
+      c.fillStyle = C.gantry;
+      for (let lane = 1; lane <= 5; lane++) c.fillRect(sx(laneCentre(lane)) - kx * 1.4, g - 6, kx * 2.8, 5);
+    }
+    const ly = sy(base + LAYBY_S);
+    if (ly < y0 - 20 || ly > y0 + h + 20) continue;
+    for (const d of DESTINATIONS) {
+      const contact = d.page === 'contact';
+      const x = sx(laneCentre(PAGE_LANES[d.page]) + slipShift(base + LAYBY_S) - (contact ? LANE * 0.9 : 0));
+      const y = ly + (contact ? 26 : 0);
+      const hover = nav.hover?.kind === 'page' && nav.hover.page === d.page;
+      pin(c, x, y, d.pin, hover);
+      nav.hits.push({ target: { kind: 'page', page: d.page }, x: x - 12, y: y - 30, w: 24, h: 30, round: true });
+    }
+  }
+
+  // Labels.
+  c.textBaseline = 'middle';
+  c.fillStyle = C.waterInk;
+  font(c, h * 0.045, 600);
+  c.textAlign = 'center';
+  const waterX = (shore(drive.s + 200) + x0 + w) / 2;
+  c.fillText('Victoria', waterX, y0 + h * 0.3);
+  c.fillText('Harbour', waterX, y0 + h * 0.3 + h * 0.055);
+  c.fillStyle = 'rgba(200, 214, 240, 0.32)';
+  c.fillText('NORTH', x0 + w * 0.12, y0 + h * 0.46);
+  c.fillText('POINT', x0 + w * 0.12, y0 + h * 0.46 + h * 0.055);
+  c.fillStyle = C.ink;
+  font(c, h * 0.045, 600);
+  c.textAlign = 'left';
+  c.fillText('↑ Central', shore(drive.s + 300) + 12, y0 + h * 0.06);
+  c.textAlign = 'center';
+
+  // The car.
+  const x = sx(lanePosition(laneAt(), drive.s).x);
+  c.shadowColor = C.accent;
+  c.shadowBlur = 10;
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.moveTo(x, carY - 13);
+  c.lineTo(x + 9, carY + 9);
+  c.lineTo(x, carY + 4);
+  c.lineTo(x - 9, carY + 9);
+  c.closePath();
+  c.fill();
+  c.shadowBlur = 0;
+
+  // The road's name, and the scale.
+  font(c, h * 0.042, 600);
+  const name = 'Island Eastern Corridor';
+  const tw = c.measureText(name).width + 24;
+  c.fillStyle = 'rgba(6, 11, 24, 0.85)';
+  roundRect(c, midX - tw / 2, y0 + h - h * 0.085, tw, h * 0.065, h * 0.03);
+  c.fill();
+  c.fillStyle = C.ink;
+  c.fillText(name, midX, y0 + h - h * 0.052);
+  c.strokeStyle = C.muted;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(x0 + 14, y0 + h - 16);
+  c.lineTo(x0 + 14, y0 + h - 12);
+  c.lineTo(x0 + 14 + 100 * ky, y0 + h - 12);
+  c.lineTo(x0 + 14 + 100 * ky, y0 + h - 16);
+  c.stroke();
+  c.fillStyle = C.muted;
+  font(c, h * 0.034);
+  c.textAlign = 'left';
+  c.fillText('100 m', x0 + 18 + 100 * ky, y0 + h - 14);
+  c.restore();
+}
+
+function pin(c: CanvasRenderingContext2D, x: number, y: number, label: string, hover: boolean) {
+  const r = hover ? 11 : 9;
+  c.fillStyle = hover ? '#ffffff' : C.pin;
+  c.beginPath();
+  c.arc(x, y - r - 8, r, Math.PI * 0.8, Math.PI * 2.2);
+  c.lineTo(x, y);
+  c.closePath();
+  c.fill();
+  c.fillStyle = hover ? C.pin : '#ffffff';
+  font(c, label.length > 1 ? r * 0.95 : r * 1.25, 700);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(label, x, y - r - 8 + 0.5);
+}
+
+function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+}
+
+function drawPanel(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number) {
+  c.fillStyle = C.panel;
+  c.fillRect(x0, y0, w, h);
+  const pad = w * 0.07;
+  c.textBaseline = 'middle';
+  c.textAlign = 'left';
+  c.fillStyle = C.muted;
+  font(c, h * 0.065, 600);
+  c.fillText('Destinations', x0 + pad, y0 + h * 0.08);
+  const rowH = h * 0.135;
+  const top = y0 + h * 0.15;
+  const metres = toLayby();
+  DESTINATIONS.forEach((d, i) => {
+    const y = top + i * rowH;
+    const hover = nav.hover?.kind === 'page' && nav.hover.page === d.page;
+    if (hover) {
+      c.fillStyle = 'rgba(58, 160, 255, 0.28)';
+      roundRect(c, x0 + pad * 0.5, y + 2, w - pad, rowH - 4, 6);
+      c.fill();
+    }
+    nav.hits.push({ target: { kind: 'page', page: d.page }, x: x0, y, w, h: rowH });
+    c.fillStyle = C.pin;
+    c.beginPath();
+    c.arc(x0 + pad + rowH * 0.18, y + rowH / 2, rowH * 0.18, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    font(c, rowH * (d.pin.length > 1 ? 0.18 : 0.24), 700);
+    c.textAlign = 'center';
+    c.fillText(d.pin, x0 + pad + rowH * 0.18, y + rowH / 2 + 0.5);
+    c.textAlign = 'left';
+    c.fillStyle = C.ink;
+    font(c, rowH * 0.4, 600);
+    c.fillText(d.label, x0 + pad + rowH * 0.5, y + rowH / 2);
+    c.textAlign = 'right';
+    c.fillStyle = C.muted;
+    font(c, rowH * 0.32);
+    c.fillText(distanceText(metres), x0 + w - pad, y + rowH / 2);
+  });
+  // Now playing.
+  const a = car.audio;
+  c.strokeStyle = C.rule;
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(x0 + pad, y0 + h * 0.86);
+  c.lineTo(x0 + w - pad, y0 + h * 0.86);
+  c.stroke();
+  c.textAlign = 'left';
+  c.fillStyle = C.muted;
+  font(c, h * 0.055);
+  const playing = a.source === 'radio' ? `FM ${STATIONS[a.station].toFixed(1)}` : `Bluetooth · Track ${a.track}${a.playing ? '' : ' · paused'}`;
+  c.fillText(a.muted ? 'Audio muted' : playing, x0 + pad, y0 + h * 0.93);
+}
+
+function drawMenu(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number) {
+  c.fillStyle = 'rgba(4, 8, 18, 0.94)';
+  c.fillRect(x0, y0, w, h);
+  const items: { target: Target; label: string }[] = [
+    ...DESTINATIONS.map((d) => ({ target: { kind: 'page', page: d.page } as Target, label: d.label })),
+    { target: { kind: 'map' }, label: 'Map' },
+  ];
+  const cols = 3;
+  const gap = w * 0.02;
+  const tw = (w - gap * (cols + 1)) / cols;
+  const th = (h - gap * 3) / 2;
+  items.forEach((item, i) => {
+    const x = x0 + gap + (i % cols) * (tw + gap);
+    const y = y0 + gap + Math.floor(i / cols) * (th + gap);
+    const hover = sameTarget(nav.hover, item.target);
+    c.fillStyle = hover ? 'rgba(58, 160, 255, 0.4)' : 'rgba(30, 44, 78, 0.8)';
+    roundRect(c, x, y, tw, th, 10);
+    c.fill();
+    if (hover) {
+      c.strokeStyle = C.accent;
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    c.fillStyle = C.ink;
+    font(c, th * 0.2, 600);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(item.label, x + tw / 2, y + th / 2);
+    nav.hits.push({ target: item.target, x, y, w: tw, h: th });
+  });
+}
+
+function drawStatus(c: CanvasRenderingContext2D, w: number, h: number) {
+  c.fillStyle = '#03060e';
+  c.fillRect(0, 0, w, h);
+  c.textBaseline = 'middle';
+  c.fillStyle = C.ink;
+  font(c, h * 0.55, 600);
+  c.textAlign = 'left';
+  c.fillText(nav.menu ? 'Menu' : 'Navigation', h * 0.6, h / 2);
+  c.textAlign = 'right';
+  c.fillText(`24°C    ${clockText()}`, w - h * 0.6, h / 2);
+}
+
+function drawCursor(c: CanvasRenderingContext2D) {
+  const { x, y } = nav.cursor;
+  c.strokeStyle = '#ffffff';
+  c.shadowColor = 'rgba(0, 0, 0, 0.8)';
+  c.shadowBlur = 4;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(x, y, 9, 0, Math.PI * 2);
+  c.moveTo(x - 15, y);
+  c.lineTo(x - 5, y);
+  c.moveTo(x + 5, y);
+  c.lineTo(x + 15, y);
+  c.moveTo(x, y - 15);
+  c.lineTo(x, y - 5);
+  c.moveTo(x, y + 5);
+  c.lineTo(x, y + 15);
+  c.stroke();
+  c.shadowBlur = 0;
+}
+
+function drawSplash(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w, h);
+  // In over the first 0.6 s of the splash, out over its last 0.3 s.
+  const [from, to] = START_UP.splash;
+  const p = (t - from) / (to - from);
+  const fade = Math.min(1, Math.max(0, (t - from) / 0.6)) * Math.min(1, Math.max(0, (to - t) / 0.3));
+  if (fade <= 0) return;
+  c.globalAlpha = fade;
+  c.fillStyle = '#ffffff';
+  font(c, h * 0.26, 600);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('c45p4r', w / 2, h * 0.45);
+  const line = w * 0.26 * Math.min(1, Math.max(0, p * 1.6));
+  c.fillStyle = C.accent;
+  c.fillRect(w / 2 - line / 2, h * 0.64, line, Math.max(2, h * 0.008));
+  c.globalAlpha = 1;
+}
+
+export function sameTarget(a: Target | null, b: Target | null): boolean {
+  if (!a || !b || a.kind !== b.kind) return false;
+  return a.kind === 'map' || (b.kind === 'page' && a.page === b.page);
+}
+
+/** What's under a point on the screen (canvas px), from the last frame drawn. */
+export function targetAt(x: number, y: number): Target | null {
+  for (let i = nav.hits.length - 1; i >= 0; i--) {
+    const t = nav.hits[i];
+    if (nav.menu && t.round) continue;
+    if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) return t.target;
+  }
+  return null;
+}
+
+/** Draws the screen for the car's state right now. */
+export function drawNav(display: Display) {
+  const c = display.ctx;
+  const w = display.width;
+  const h = display.height;
+  if (nav.cursor.x < 0) nav.cursor = { x: w * 0.32, y: h * 0.55 };
+  c.save();
+  if (car.power === 'off') {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, w, h);
+  } else if (car.power === 'starting' && car.startT < START_UP.map[0]) {
+    drawSplash(c, w, h, car.startT);
+  } else {
+    nav.hits = [];
+    const bar = Math.round(h * 0.1);
+    drawStatus(c, w, bar);
+    const split = Math.round(w * 0.64);
+    drawMap(c, 0, bar, split, h - bar);
+    drawPanel(c, split, bar, w - split, h - bar);
+    if (nav.menu) drawMenu(c, 0, bar, w, h - bar);
+    drawCursor(c);
+    // The map fades up after the splash.
+    const fade = startPhase(START_UP.map);
+    if (fade < 1) {
+      c.fillStyle = `rgba(0, 0, 0, ${1 - fade})`;
+      c.fillRect(0, 0, w, h);
+    }
+  }
+  c.restore();
+  display.texture.needsUpdate = true;
+}
+
+/** Moves the cursor (canvas px) and updates what it's over. */
+export function moveCursor(display: Display, x: number, y: number) {
+  nav.cursor.x = Math.min(display.width - 4, Math.max(4, x));
+  nav.cursor.y = Math.min(display.height - 4, Math.max(display.height * 0.1 + 4, y));
+  nav.hover = targetAt(nav.cursor.x, nav.cursor.y);
+}

@@ -22,7 +22,7 @@ import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
-import { $cabinReady, $driveLive, $renderInfo } from './state';
+import { $cabinReady, $cockpitReady, $driveLive, $renderInfo } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
@@ -106,7 +106,7 @@ function Probe() {
   }, [get]);
   useFrame((_, dt) => {
     recordFrame(dt);
-    if (golden.current && $cabinReady.get() && ++frames.current === GOLDEN_SETTLE_FRAMES) {
+    if (golden.current && $cabinReady.get() && $cockpitReady.get() && ++frames.current === GOLDEN_SETTLE_FRAMES) {
       document.documentElement.dataset.golden = 'ready';
     }
   });

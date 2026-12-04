@@ -5,7 +5,7 @@
  * against the trace; the blockout also stands in if the model fails to load.
  */
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { $cabinReady } from '../state';
+import { $cabinReady, $cockpitReady } from '../state';
 import { CabinModel } from './CabinModel';
 import { Cluster } from './Cluster';
 import { VisorPapers } from './Overhead';
@@ -26,16 +26,30 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 
 // Only loaded when it's wanted, so its trace-built parts stay out of the scene chunk.
 const LazyBlockout = lazy(() => import('./Blockout').then((m) => ({ default: m.Blockout })));
+
+/** The blockout has no cockpit: say so, so nothing waits for one. */
+function NoCockpit() {
+  useEffect(() => $cockpitReady.set(true), []);
+  return null;
+}
+
 const blockout = (
   <Suspense fallback={null}>
     <LazyBlockout />
+    <NoCockpit />
   </Suspense>
 );
 
 const wantsBlockout = () => new URLSearchParams(location.search).get('cabin') === 'blockout';
 
 export function Cabin() {
-  useEffect(() => () => $cabinReady.set(false), []);
+  useEffect(
+    () => () => {
+      $cabinReady.set(false);
+      $cockpitReady.set(false);
+    },
+    [],
+  );
   return (
     <group name="cabin">
       {wantsBlockout() ? (

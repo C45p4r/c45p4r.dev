@@ -97,6 +97,16 @@ The cabin the drive loads is `public/models/cabin.glb`, built by scripts in `scr
 - **Code-built on purpose:** the live cluster screen and the visor papers (they carry the HTML links).
 - **Loop:** run a part script in Blender (reload `lib` and `shapes` first). Then `render_check.py` (`RENDER_CAMERA` Photo or Golden) and `python3 scripts/blender/overlay.py <png> 0.5` to compare with the photo. Then `export_cabin.py`, then `node scripts/optimize-cabin.mjs`. Renders go to `test-results/blender/`; never commit them, since the overlays contain the editorial photo.
 
+## Cockpit (working controls, from M3 checkpoint 2)
+
+The controls, lamps and displays work on the Blender model only, from `src/drive/cockpit/`, a lazy chunk that `CabinModel` mounts once the model is in. The blockout has none.
+- **State:** `src/drive/car.ts` holds the car's systems (power and start-up, drive mode, EV, TRC, hazard, pull-over, seat heat, climate, audio). It's plain objects, read every frame by the sim, the cluster, the wipers and the look. Only the cockpit chunk writes it from clicks.
+- **Controls:** `cockpit/controls.ts` maps each `part` name to what it does. Clicks raycast against the control meshes only, never the static cabin. A new control in Blender needs a `part=` name and an entry in `CONTROLS`.
+- **Lamps:** an LED or ring that lights on its own uses the `led`, `hazard`, `powerRing` or `readout` material slot on its part. The cockpit gives that mesh its own copy (`lamp()` in `cockpit/parts.ts`) and lights it in linear HDR, so it blooms.
+- **Displays:** `screen-face`, `climate-display`, `audio-display` and `phone-screen` keep their UVs (`optimize-cabin.mjs` strips them everywhere else) and get canvas textures with `flipY = false`. Each canvas takes its aspect from the quad's real size.
+- **Never draw a person:** the airflow icon is a seat with arrows, and the phone's wallpaper is abstract.
+- **Golden frames:** they wait for `$cockpitReady`. The clock is fixed at 1:30 (`clock.fixed` in `car.ts`) and the flasher is held lit. Frame 2 holds the start-up at 1.2 s.
+
 ## Road (Island Eastern Corridor, westbound)
 
 - Elevated expressway. Traffic keeps left. Four page lanes plus the through lane on the far right, where autopilot cruises.
@@ -151,7 +161,7 @@ Run Playwright with seed `1997` at 1440×900 for the High and Medium tiers. Capt
 | # | Frame | M1? |
 | --- | --- | --- |
 | 1 | Car park approach, 35° off the front left | later |
-| 2 | Cabin at START (cluster sweep) | later |
+| 2 | Cabin at START (cluster sweep), pulled over at the lay-by | M3 |
 | 3 | Cruising, gantry about 150 m ahead | **yes** |
 | 4 | Mid lane change into Work | **yes** |
 | 5 | Parked, Work open on the HUD | **yes** |

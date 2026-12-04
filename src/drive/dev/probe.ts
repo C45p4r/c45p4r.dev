@@ -2,6 +2,7 @@
  * A frame-time recorder for the golden-frame tests and performance checks, exposed
  * as `window.__drive` everywhere except the production site.
  */
+import { car } from '../car';
 import { $drive, $renderInfo } from '../state';
 import { lookHold } from '../look/clock';
 import { drive } from '../sim';
@@ -58,6 +59,10 @@ declare global {
       projectPhoto?: (px: number, py: number, depth: number) => [number, number];
       /** The lights spilling into the cabin this frame: eye-space position and linear colour. */
       spill?: () => { p: number[]; c: number[] }[];
+      /** The car's systems (power, mode, climate, …), live. */
+      car: typeof car;
+      /** Presses a cockpit control by its part name, as a click would (set by the cockpit chunk once it's live). */
+      press?: (name: string) => boolean;
     };
   }
 }
@@ -69,7 +74,8 @@ export function installProbe() {
     resetFrames: () => {
       count = 0;
     },
-    snapshot: () => ({ ...$drive.get(), ...$renderInfo.get() }),
+    snapshot: () => ({ ...$drive.get(), ...$renderInfo.get(), power: car.power, hazard: car.hazard }),
+    car,
     tune,
     sim: drive,
     holdLook: (seconds) => {
