@@ -4,8 +4,9 @@
  *
  * - the climate display: both set temperatures, the airflow, the fan speed and the
  *   clock (the facelift has no analogue clock; the press photo shows "1:30" here);
- * - the audio display: source, station or track, volume while it changes;
- * - the phone on the right vent: its lock screen with the time.
+ * - the audio display: source, station or track, volume while it changes.
+ *
+ * The phone on the right vent has its own module (phone.ts).
  *
  * Each redraws only when what it shows changes. All are dark with the car off.
  */
@@ -196,49 +197,5 @@ export function drawAudio(display: Display, on: boolean) {
       c.fillText(`BT  TRK ${String(a.track).padStart(2, '0')}`, w * 0.06, h * 0.54);
       playIcon(c, w * 0.9, h * 0.52, h * 0.46, a.playing);
     }
-  });
-}
-
-/** A few soft neon blurs on the lock screen's wallpaper (abstract, fixed). */
-const BOKEH = [
-  { x: 0.2, y: 0.32, r: 0.32, color: 'rgba(255, 60, 170, 0.35)' },
-  { x: 0.82, y: 0.55, r: 0.4, color: 'rgba(40, 200, 255, 0.25)' },
-  { x: 0.4, y: 0.82, r: 0.36, color: 'rgba(255, 140, 40, 0.22)' },
-];
-
-export function drawPhone(display: Display, on: boolean, clock: string, date: string) {
-  const key = on ? `${clock}|${date}` : 'off';
-  display.update(key, (c, w, h) => {
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, w, h);
-    if (!on) return;
-    const sky = c.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#120c33');
-    sky.addColorStop(1, '#2a0f2e');
-    c.fillStyle = sky;
-    c.fillRect(0, 0, w, h);
-    for (const b of BOKEH) {
-      const g = c.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r * w);
-      g.addColorStop(0, b.color);
-      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-    }
-    c.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    c.textAlign = 'center';
-    c.textBaseline = 'alphabetic';
-    font(c, w * 0.07, 600);
-    c.fillText(date, w / 2, h * 0.13);
-    font(c, w * 0.3, 600);
-    c.fillText(clock, w / 2, h * 0.28);
-    // Torch and camera, and the home bar.
-    c.fillStyle = 'rgba(255, 255, 255, 0.16)';
-    for (const x of [0.2, 0.8]) {
-      c.beginPath();
-      c.arc(w * x, h * 0.9, w * 0.075, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    c.fillRect(w * 0.34, h * 0.975, w * 0.32, Math.max(2, h * 0.006));
   });
 }

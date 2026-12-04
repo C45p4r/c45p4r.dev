@@ -13,7 +13,10 @@ import { navigate } from 'astro:transitions/client';
 import { type Airflow, AIRFLOWS, car, notify, startCar, STATIONS, stopCar, TEMP_MAX, TEMP_MIN, VOLUME_MAX } from '../car';
 import { changeLane, drive, pullOver, rejoin, touch } from '../sim';
 import { $page, type DriveMode, PAGE_PATHS } from '../state';
+import { soundOn } from '../audio/unlock';
+import { previousTrack, stepTrack } from '../audio/playlist';
 import { nav, type Target } from './navScreen';
+import { phoneAction } from './phone';
 import { audioNotice } from './screens';
 
 export type Press = {
@@ -109,7 +112,40 @@ function track(step: number) {
   if (!on()) return;
   const a = car.audio;
   if (a.source === 'radio') a.station = (a.station + step + STATIONS.length) % STATIONS.length;
-  else a.track = ((a.track - 1 + step + 12) % 12) + 1;
+  else if (step < 0) previousTrack();
+  else stepTrack(step);
+}
+
+function playPause() {
+  if (!on()) return;
+  const a = car.audio;
+  if (a.source !== 'media') {
+    a.source = 'media';
+    a.playing = true;
+  } else a.playing = !a.playing;
+}
+
+/** A tap on the phone: wakes the music (turning the sound on), or works the player. */
+function tapPhone(p: Press) {
+  if (!p.uv || car.power === 'off') return;
+  const action = phoneAction(p.uv.u, p.uv.v);
+  const a = car.audio;
+  if (action === 'wake') {
+    soundOn();
+    a.source = 'media';
+    a.playing = true;
+  } else if (action === 'play') {
+    a.source = 'media';
+    a.playing = !a.playing;
+  } else if (action === 'prev') previousTrack();
+  else if (action === 'next') stepTrack(1);
+  else if (action === 'mute') a.muted = !a.muted;
+  else if (action && 'seek' in action) {
+    if (a.duration > 0) a.seek = action.seek * a.duration;
+  } else if (action && 'volume' in action) {
+    a.muted = false;
+    a.volume = action.volume;
+  }
 }
 
 let pedalHeld = 0;
@@ -258,11 +294,11 @@ export const CONTROLS: Record<string, Control> = {
   },
   'audio-prev': { label: 'Previous', press: () => track(-1) },
   'audio-next': { label: 'Next', press: () => track(1) },
-  'audio-play': {
-    label: 'Play / pause',
-    press: () => {
-      if (on()) car.audio.playing = !car.audio.playing;
-    },
+  'audio-play': { label: 'Play / pause', press: () => playPause() },
+  'phone-screen': {
+    label: () => (car.power === 'off' ? 'Phone' : 'Phone: music (play, skip, seek, volume)'),
+    still: true,
+    press: (p) => tapPhone(p),
   },
 
   // Console.
@@ -330,6 +366,14 @@ export const CONTROLS: Record<string, Control> = {
   },
 
   // Wheel and column.
+  'wheel-audio-pad': {
+    label: 'Audio: up and down for volume, left and right to skip',
+    press: (p) => {
+      if (Math.abs(p.up) > Math.abs(p.across)) volume(p.up > 0 ? 2 : -2);
+      else track(p.across > 0 ? 1 : -1);
+    },
+  },
+  'wheel-mode': { label: 'MODE: play / pause', press: () => playPause() },
   'stalk-indicators': {
     label: 'Indicators: up changes lane right, down left',
     press: (p) => {

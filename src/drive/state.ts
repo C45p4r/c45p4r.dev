@@ -46,6 +46,12 @@ export const $driveLive = atom(false);
 export const $cabinReady = atom(false);
 /** True once the cockpit's controls and screens (cockpit/, their own chunk) are live on the cabin model. */
 export const $cockpitReady = atom(false);
+/**
+ * Sound on: the music and the car's own sounds (audio/). Off on every visit until the
+ * visitor turns it on with a click or key press (the intro's choice, the phone, the
+ * Sound button or M), since browsers only let audio start from one.
+ */
+export const $sound = atom(false);
 
 function applyViewAttributes() {
   if (!root) return;

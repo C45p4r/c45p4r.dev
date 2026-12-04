@@ -22,7 +22,7 @@ import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
-import { $cabinReady, $cockpitReady, $driveLive, $renderInfo } from './state';
+import { $cabinReady, $cockpitReady, $driveLive, $renderInfo, $sound } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 
 // R3F hands us its canvas; the DOM typings it was built against differ from ours, so stay loose.
@@ -70,6 +70,21 @@ function Quality() {
     governor.current?.sample(dt);
   });
   return null;
+}
+
+// The sound loads the first time the visitor turns it on, and then stays.
+const Sound = lazy(() => import('./audio/Sound'));
+
+function SoundLoader() {
+  const on = useStore($sound);
+  const wanted = useRef(false);
+  if (on) wanted.current = true;
+  if (!wanted.current) return null;
+  return (
+    <Suspense fallback={null}>
+      <Sound />
+    </Suspense>
+  );
 }
 
 // Loaded only where dev tools may run, so the panel code never reaches c45p4r.dev.
@@ -137,6 +152,7 @@ export default function DriveCanvas() {
       <Drizzle />
       <VisorLinks />
       <Post />
+      <SoundLoader />
       <FirstFrame />
       {!isProductionHost() && <Probe />}
       {DevTools && (

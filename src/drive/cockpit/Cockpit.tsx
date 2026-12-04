@@ -9,7 +9,8 @@
  *   tooltip naming the control. Presses push the part in; the scroll wheel turns
  *   the audio knobs; the pedals and the Remote Touch work while held.
  * - Lamps: each LED, ring and symbol that lights on its own gets its own material.
- * - Displays: the centre screen, climate and audio displays and the phone.
+ * - Displays: the centre screen, climate and audio displays and the phone (its
+ *   music player).
  * - Keys: H toggles the hazard lights, alongside the drive's own keys (Driving.tsx).
  */
 import { useFrame, useThree } from '@react-three/fiber';
@@ -23,7 +24,8 @@ import { $cockpitReady, $view } from '../state';
 import { CONTROLS, labelOf, pressControl, type Press, screenHooks } from './controls';
 import { drawNav, moveCursor, nav } from './navScreen';
 import { animatePress, displaySize, findPart, lamp, light, type Part, restoreMaterials, showOn } from './parts';
-import { Display, drawAudio, drawClimate, drawPhone } from './screens';
+import { drawPhone, phone } from './phone';
+import { Display, drawAudio, drawClimate } from './screens';
 
 const AMBER = new Color('#ffcf3a');
 const RED = new Color('#ff2a30');
@@ -80,6 +82,7 @@ function build(model: Object3D) {
   showOn(p('phone-screen'), displays.phone.material);
   // The phone's screen is a little dimmer than the car's own displays at night.
   displays.phone.material.color.setScalar(0.8);
+  phone.ratio = displays.phone.height / displays.phone.width;
 
   // Everything a pointer can land on, and which control each mesh belongs to.
   const targets: Mesh[] = [];

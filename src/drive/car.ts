@@ -55,8 +55,23 @@ export const car = {
   climate: { ...CLIMATE_DEFAULTS },
   /** FRONT defog runs the fan flat out until this time (performance.now() s), then gives back `fanBefore`. */
   defog: { until: 0, fanBefore: 3 },
-  /** The audio unit (the phone player arrives with checkpoint 3 and reads `volume`). */
-  audio: { source: 'media' as AudioSource, volume: 12, muted: false, playing: true, track: 1, station: 0 },
+  /**
+   * The audio unit and the phone's player (audio/). `track` counts from 1 through the
+   * visitor's playlist order; `position` and `duration` (s) are read back from the
+   * stream; set `seek` (s) to jump, and the player clears it. Nothing sounds until
+   * the visitor turns the sound on ($sound).
+   */
+  audio: {
+    source: 'media' as AudioSource,
+    volume: 12,
+    muted: false,
+    playing: true,
+    track: 1,
+    station: 0,
+    position: 0,
+    duration: 0,
+    seek: -1,
+  },
   /** The rear-view mirror's auto-dimming (its button has a green lamp). */
   autoDim: true,
   /** The wiper stalk asks for one mist wipe (Drizzle.tsx clears it). */
