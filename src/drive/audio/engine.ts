@@ -8,7 +8,8 @@
  * - the road: wind, tyre roar and the hiss of a wet surface, all growing with speed,
  *   and a double thud (front axle, then rear) at each expansion joint;
  * - rain on the glass, the wipers' thunk, the indicator relay's tick and tock;
- * - the car park's fluorescent tubes buzzing (the intro and title card set `ambience`).
+ * - the car park intro: its fluorescent tubes buzzing, the door's thunk and the exit
+ *   barrier's clunk (the intro sets `ambience`).
  *
  * Everything outside reaches the ear through the cabin, so it all passes a low-pass.
  * Random timings come from the visit's seeded stream.
@@ -176,7 +177,8 @@ export class CarSound {
     const ready = car.power !== 'off';
     const load = Math.max(0, drive.accel);
     const v = Math.min(1.4, kmh / 100);
-    const wet = 0.6 + 0.4 * Math.min(1.5, rainScale());
+    const rainy = rainScale() * ambience.rain;
+    const wet = 0.6 + 0.4 * Math.min(1.5, rainy);
     const duck = $page.get() === 'home' ? 1 : 0.55;
     // About 8 dB under the music at its default volume, cruising at 70.
     this.set(this.out.gain, audible ? 0.63 * duck : 0, 0.15);
@@ -187,7 +189,7 @@ export class CarSound {
     this.set(this.roar.gain.gain, 0.36 * Math.pow(v, 1.3));
     this.set(this.roar.filter.frequency, 160 + kmh * 1.6);
     this.set(this.hiss.gain.gain, 0.04 * v * wet);
-    this.set(this.rainBed.gain.gain, 0.008 * rainScale() * (1 + v));
+    this.set(this.rainBed.gain.gain, 0.008 * rainy * (1 + v));
 
     // The petrol engine: on under load or at speed, never in EV, with a little hysteresis.
     const wants = ready && on && !car.ev && (kmh > (this.engineOn > 0.5 ? 38 : 46) || load > 0.9 || (car.mode === 'SPORT' && kmh > 25));
@@ -241,8 +243,20 @@ export class CarSound {
     }
 
     // Raindrops on the roof and glass, now and then.
-    if (this.r.float() < 14 * rainScale() * dt) {
+    if (this.r.float() < 14 * rainy * dt) {
       this.hit(0, { freq: 2400 + this.r.float() * 2400, noiseHz: 5000, level: 0.003 + this.r.float() * 0.005, decay: 0.02, noiseType: 'highpass' });
+    }
+
+    // The intro's one-offs: the door shutting, muffled; the exit barrier's arm.
+    for (const e of ambience.events.splice(0)) {
+      if (!audible) continue;
+      if (e === 'thunk') {
+        this.hit(0, { freq: 58, noiseHz: 260, level: 0.16, decay: 0.22 });
+        this.hit(0.012, { freq: 120, noiseHz: 500, level: 0.05, decay: 0.08 });
+      } else {
+        this.hit(0, { freq: 140, noiseHz: 1400, level: 0.05, decay: 0.12, noiseType: 'bandpass' });
+        this.hit(0.07, { freq: 90, noiseHz: 600, level: 0.04, decay: 0.16 });
+      }
     }
 
     // The car park's tubes.

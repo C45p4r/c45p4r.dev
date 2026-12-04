@@ -8,8 +8,12 @@
  */
 import { $sound } from '../state';
 
-/** Levels the scenes set for the sound to follow (0 … 1): the car park's tubes buzzing. */
-export const ambience = { buzz: 0 };
+/**
+ * What the scenes set for the sound to follow: the car park's tubes buzzing (0 … 1), the
+ * rain on the car (0 under cover), and one-off sounds to play (the door's thunk, the
+ * exit barrier's clunk), which the car's sound takes off the list.
+ */
+export const ambience = { buzz: 0, rain: 1, events: [] as ('thunk' | 'clunk')[] };
 
 /** The audio graph's roots, made on the first soundOn(). */
 export const core = { ctx: null as AudioContext | null, element: null as HTMLAudioElement | null };
