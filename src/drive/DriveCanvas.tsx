@@ -4,8 +4,8 @@
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '@nanostores/react';
-import { lazy, Suspense, useEffect, useRef } from 'react';
-import { PCFShadowMap, WebGPURenderer } from 'three/webgpu';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { type Group, PCFShadowMap, WebGPURenderer } from 'three/webgpu';
 import { DriverCamera } from './camera/DriverCamera';
 import { Cabin } from './cabin/Cabin';
 import { City } from './city/City';
@@ -22,6 +22,7 @@ import { visorShapes } from './dev/visorShapes';
 import { devToolsAllowed, isProductionHost } from './dev/gate';
 import { installProbe, recordFrame } from './dev/probe';
 import { applyGoldenPreset, GOLDEN_SETTLE_FRAMES, goldenFrame } from './golden';
+import { $intro, $introReady, introHidesRoad } from './intro/state';
 import { $cabinReady, $cockpitReady, $driveLive, $renderInfo, $sound } from './state';
 import { pixelRatioFor, TierGovernor } from './tier';
 
@@ -87,6 +88,28 @@ function SoundLoader() {
   );
 }
 
+// The car park intro: its own chunk, fetched only when it plays (first visit).
+const Intro = lazy(() => import('./intro/Intro'));
+
+function IntroLoader() {
+  const playing = useStore($intro) !== 'off';
+  if (!playing) return null;
+  return (
+    <Suspense fallback={null}>
+      <Intro />
+    </Suspense>
+  );
+}
+
+/** The road, the city and the rain: hidden while the intro's car park is showing. */
+function World({ children }: { children: ReactNode }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (group.current) group.current.visible = !introHidesRoad();
+  }, -300);
+  return <group ref={group}>{children}</group>;
+}
+
 // Loaded only where dev tools may run, so the panel code never reaches c45p4r.dev.
 const DevTools = devToolsAllowed() ? lazy(() => import('./dev/DevTools')) : null;
 
@@ -121,7 +144,7 @@ function Probe() {
   }, [get]);
   useFrame((_, dt) => {
     recordFrame(dt);
-    if (golden.current && $cabinReady.get() && $cockpitReady.get() && ++frames.current === GOLDEN_SETTLE_FRAMES) {
+    if (golden.current && $cabinReady.get() && $cockpitReady.get() && $introReady.get() && ++frames.current === GOLDEN_SETTLE_FRAMES) {
       document.documentElement.dataset.golden = 'ready';
     }
   });
@@ -144,12 +167,15 @@ export default function DriveCanvas() {
       <DriverCamera />
       <Quality />
       <NightLighting />
-      <Treadmill />
-      <City />
-      <WetRoad />
+      <World>
+        <Treadmill />
+        <City />
+        <WetRoad />
+        <Drizzle />
+      </World>
       <Cabin />
       <Spill />
-      <Drizzle />
+      <IntroLoader />
       <VisorLinks />
       <Post />
       <SoundLoader />
