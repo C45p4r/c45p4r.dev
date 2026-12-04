@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const DRIVE = '/?view=drive&seed=1997&tier=medium';
+const DRIVE = '/?view=drive&seed=1997&tier=medium&intro=0';
 
 async function driveLive(page: Page) {
   await page.waitForSelector('html[data-drive="live"]', { state: 'attached', timeout: 45_000 });
