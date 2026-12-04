@@ -14,7 +14,7 @@
  * spilling in through the glass (look/cabinSpill.ts). The emissive parts (cluster,
  * screens, POWER ring, hazard) are unlit. No textures.
  */
-import { float, fract, fwidth, materialColor, mix, positionWorld, smoothstep, vec3 } from 'three/tsl';
+import { exp, float, fract, fwidth, materialColor, mix, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl';
 import { Color, DoubleSide, MeshBasicMaterial, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { spillLight } from '../look/cabinSpill';
 import { cabinEnvironment } from './environment';
@@ -99,6 +99,17 @@ export const mat = {
   /** Indicator LEDs, off (the cockpit lights them per control). */
   led: new MeshBasicMaterial({ color: new Color('#1c140c') }),
 };
+
+/**
+ * The visor papers' glint as the car joins the Corridor after the intro (brief: the visor
+ * papers glint once to show where the pages are): a band of light sweeping across them,
+ * at this x in eye space (far off to the side when idle).
+ */
+export const paperGlint = uniform(9);
+{
+  const band = positionWorld.x.sub(paperGlint).mul(14);
+  mat.paper.emissiveNode = (mat.paper.emissiveNode as Node<'vec3'>).add(vec3(1.0, 0.92, 0.78).mul(exp(band.mul(band).negate()).mul(1.4)));
+}
 
 // Each material is named by its key, so the cabin model's material slots (Blender,
 // glTF) can name the material they want.
