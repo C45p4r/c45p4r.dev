@@ -55,7 +55,8 @@ What the drive uses, and where (the values are in `src/drive/road/layout.ts`, `M
 | --- | --- | --- |
 | Lane lines | RM 1102: 2 m mark, 7 m gap, 100 mm (70 km/h or more) | Table 5.4.2.1 |
 | Edge lines | RM 1109: continuous, 100 mm, on the marginal strip | Table 5.4.2.7, 5.4.2.30 |
-| Line between the page lanes and the through lane, approaching the split | RM 1143: 300 mm, 1 m mark, 1 m gap | 5.4.2.23, Diagrams 5.4.2.4(A), (B) |
+| Line between the page lanes and the through lane, approaching the gantry | RM 1143: 300 mm, 1 m mark, 1 m gap | 5.4.2.23, Diagrams 5.4.2.4(A), (B) |
+| The same line from the gantry to the split (no lane changes) | RM 1001 double white lines: two continuous 150 mm lines, 100 mm apart | 5.3.2.1–2, 3.4.2.26 |
 | Gore at the split and the rejoin | RM 1036 / 1035 prohibitory chevrons: 90°, pointing toward oncoming traffic, 2–3 m pitch, no gap to the outline | 5.3.2.41–42, 5.5.3.10, Diagrams 5.5.3.7, 5.6.4.3 |
 | After the rejoin | RM 1105 warning line: 6 m mark, 3 m gap, at least 7 marks | Table 5.4.2.3, 5.6.4.10 |
 | Gantry headroom | At least 5.1 m for new structures, to the lowest part of the gantry | 2.3.3.34, 3.2.6.10 |

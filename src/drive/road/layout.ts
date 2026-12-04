@@ -38,6 +38,14 @@ export const MARKING = {
   dropMark: 1,
   dropGap: 1,
   dropWidth: 0.3,
+  /**
+   * Double white lines RM 1001 (TC 501): two continuous 150 mm lines, 100 mm apart,
+   * which no one may cross or drive on. Used as a lane divider to stop weaving on the
+   * approach to a junction (5.3.2.1–2, 3.4.2.26). Here it runs from the gantry to the
+   * split, where the page lanes are committed to the slip road.
+   */
+  doubleWidth: 0.15,
+  doubleGap: 0.1,
   /** Warning line RM 1105 where carriageways merge (70 km/h or more): 6 m mark, 3 m gap, at least 7 marks. Table 5.4.2.3, 5.6.4.10. */
   warnMark: 6,
   warnGap: 3,
@@ -64,7 +72,12 @@ export const SPLIT = {
    * starts 150 m before the gantry.
    */
   dropFrom: GANTRY_S - 150,
-  /** No lane changes across the lane 4 / 5 line from here: the page lanes are committed to the slip road. */
+  /**
+   * No lane changes across the lane 4 / 5 line from here: it's double white lines up
+   * to the split, and the page lanes are committed to the slip road. (TPDM wants them
+   * to start at least 100 m after an advance direction sign, 3.4.2.27; the loop puts
+   * the one gantry here.)
+   */
   solidFrom: GANTRY_S,
   /** The page lanes start to diverge. */
   divergeFrom: 380,
@@ -137,12 +150,14 @@ export function lanePosition(lane: number, s: number): { x: number; y: number } 
 
 /**
  * What the lane 4 / through-lane line is at s while the decks are together: the
- * ordinary lane line, the lane-drop line on the approach to the split, or warning
- * lines after the rejoin. (Where the decks are apart it's the chevron outline.)
+ * ordinary lane line, the lane-drop line on the approach to the gantry, double white
+ * lines from the gantry to the split, or warning lines after the rejoin. (Where the
+ * decks are apart it's the chevron outline.)
  */
-export function throughLine(s: number): 'lane' | 'drop' | 'warning' {
+export function throughLine(s: number): 'lane' | 'drop' | 'double' | 'warning' {
   const l = loopS(s);
-  if (l >= SPLIT.dropFrom && l < SPLIT.divergeFrom) return 'drop';
+  if (l >= SPLIT.dropFrom && l < SPLIT.solidFrom) return 'drop';
+  if (l >= SPLIT.solidFrom && l < SPLIT.divergeFrom) return 'double';
   if (loopS(l - SPLIT.mergeTo) < MARKING.warnMarks * (MARKING.warnMark + MARKING.warnGap)) return 'warning';
   return 'lane';
 }

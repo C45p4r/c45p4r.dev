@@ -220,13 +220,17 @@ export function buildTile(k: number, toLocal: Matrix4): TileGeometry {
     dashes(b('marking'), s0, s1, x, slipDrop, LANE_LINE, () => true);
   }
 
-  // Lane 4 / through lane: lane line, then the lane-drop line up to the split, the
-  // chevron outline (or each deck's edge line once they've parted), then warning
-  // lines after the rejoin.
+  // Lane 4 / through lane: lane line, then the lane-drop line up to the gantry,
+  // double white lines from the gantry to the split, the chevron outline (or each
+  // deck's edge line once they've parted), then warning lines after the rejoin.
   const together = (s: number) => edges(s).separation < 0.01;
   const where = (kind: ReturnType<typeof throughLine>) => (s: number) => together(s) && throughLine(s) === kind;
   dashes(b('marking'), s0, s1, () => 0, yMain, LANE_LINE, where('lane'));
   dashes(b('marking'), s0, s1, () => 0, yMain, DROP_LINE, where('drop'));
+  const offset = (MARKING.doubleGap + MARKING.doubleWidth) / 2;
+  for (const [a, c] of spans(s0, s1, where('double'))) {
+    for (const side of [-1, 1]) line(b('marking'), a, c, () => side * offset, yMain, MARKING.doubleWidth);
+  }
   for (let k = Math.floor(s0 / LOOP) - 1; k * LOOP < s1; k++) {
     for (let i = 0; i < MARKING.warnMarks; i++) {
       const a = k * LOOP + SPLIT.mergeTo + i * (MARKING.warnMark + MARKING.warnGap);

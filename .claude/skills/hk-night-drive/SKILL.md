@@ -108,7 +108,8 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
 - **Markings** (checked against TPDM Vol. 3 ch. 5, August 2026 edition; the values live in `road/layout.ts` `MARKING`, with the clauses cited):
   - lane lines RM 1102 for 70 km/h or more: 2 m mark, 7 m gap, 100 mm wide;
   - edge lines RM 1109: continuous, 100 mm, on the marginal strip against the carriageway edge;
-  - where lanes leave as a slip road on an expressway, the line between them is the lane-drop line RM 1143 (300 mm, 1 m mark, 1 m gap) up to the nose;
+  - where lanes leave as a slip road on an expressway, the line between them is the lane-drop line RM 1143 (300 mm, 1 m mark, 1 m gap), up to the gantry here;
+  - from the gantry to the split it's double white lines RM 1001 (two continuous 150 mm lines, 100 mm apart; 5.3.2.1–2, 3.4.2.26), so the page is chosen at the gantry and nobody crosses after it;
   - gores on trunk roads use the prohibitory chevrons RM 1035 / 1036: 90°, point toward oncoming traffic, 2–3 m pitch, inside a continuous outline with no gap;
   - after carriageways merge, at least seven warning-line marks RM 1105 (6 m mark, 3 m gap);
   - road studs: white on lane lines, red on the nearside edge, amber on the offside edge, green along the broken line where a slip road leaves or joins (5.5, Diagram 5.6.4.1);
