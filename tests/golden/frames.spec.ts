@@ -1,5 +1,5 @@
 /**
- * Golden frames for M1 (skill: Verification). For each frame and tier:
+ * Golden frames (skill: Verification). For each frame and tier:
  * - the screenshot matches its baseline in tests/golden/baseline/;
  * - no console errors;
  * - frame times over 5 s (p50/p95/p99), written to test-results/frame-times/;
@@ -7,15 +7,16 @@
  *   width of where T_12831 has them, and, if public/_ref/T_12831.jpg is present, an
  *   overlay of the press photo is saved to test-results/overlay/ (never committed).
  *
- * Frames: 3 (gantry 150 m ahead), 3b (40 m), 4 (halfway through a lane change into
- * Work), 5 (parked at the lay-by, Work open on the HUD as a modal dialog).
+ * Frames: 2 (start-up, 1.2 s after START, pulled over at the lay-by), 3 (gantry 150 m
+ * ahead), 3b (40 m), 4 (halfway through a lane change into Work), 5 (parked at the
+ * lay-by, Work open on the HUD as a modal dialog). The clock reads 1:30 in all of them.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const SEED = 1997;
 const TIERS = ['high', 'medium'] as const;
-const FRAMES = ['3', '3b', '4', '5'] as const;
+const FRAMES = ['2', '3', '3b', '4', '5'] as const;
 /** Frame 5 is the Work page itself; the others are the home page. */
 const PATHS: Record<string, string> = { '5': '/work' };
 const PHOTO = { width: 1344, cx: 672, cy: 448, lensShiftY: 0.0622 };
@@ -52,6 +53,13 @@ for (const tier of TIERS) {
       const errors = await openFrame(page, frame, tier);
       const snapshot = await page.evaluate(() => window.__drive!.snapshot());
       expect(snapshot.tier).toBe(tier);
+
+      if (frame === '2') {
+        expect(snapshot.phase).toBe('parked');
+        expect(snapshot.power).toBe('starting');
+      } else {
+        expect(snapshot.power).toBe('on');
+      }
 
       if (frame === '5') {
         expect(snapshot.phase).toBe('parked');
