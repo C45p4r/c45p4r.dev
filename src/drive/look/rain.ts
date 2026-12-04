@@ -78,12 +78,13 @@ type Wiper = { pivot: readonly [number, number]; r0: number; r1: number; top: nu
  * left, sweeping up toward the right-hand pillar: the long driver's blade pivots
  * ahead of the wheel, the short passenger's blade on the car's centre line, and
  * their sweeps overlap in the middle, leaving the usual unwiped wedge at the top.
- * A best guess for the CT200h, to confirm: pivots (x, s), the blade from r0 to r1
- * along the arm, and the angle it stops at (radians from +x).
+ * Blade lengths are the UK CT 200h's (26 in driver, 18 in passenger; docs/refs);
+ * the pivots (x, s) and the angle each stops at (radians from +x) are still a best
+ * guess. The blade runs from r0 to r1 along the arm.
  */
 export const WIPERS: Wiper[] = [
-  { pivot: [0.28, -0.08], r0: 0.1, r1: 0.72, top: (72 * Math.PI) / 180 },
-  { pivot: [-0.36, -0.08], r0: 0.2, r1: 0.58, top: (82 * Math.PI) / 180 },
+  { pivot: [0.28, -0.08], r0: 0.08, r1: 0.74, top: (72 * Math.PI) / 180 },
+  { pivot: [-0.36, -0.08], r0: 0.16, r1: 0.617, top: (82 * Math.PI) / 180 },
 ];
 
 const t = lookTime;
