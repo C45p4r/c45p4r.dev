@@ -1,6 +1,8 @@
-# c45p4r.dev
+# HK Night Drive
 
-Caspar's portfolio: an endless cinematic night drive through a cyberpunk Hong Kong, seen from the driver's seat of his own Lexus CT200h. The car drives itself, visitors can take over with WASD or the arrow keys, and each page is reached by changing into its lane under a gantry sign. The page content then shows on a head-up display.
+An endless cinematic night drive through a cyberpunk Hong Kong, seen from the driver's seat of Caspar's own Lexus CT200h. You walk up to the car in a car park, sit in, press START and drive out, down the ramp and onto the Island Eastern Corridor, which never ends. The car drives itself, and visitors can take over with WASD or the arrow keys.
+
+It's a standalone project, not a portfolio. Since 2026-12-04 there are no portfolio pages, page lanes or page links; earlier docs, memories and commits that mention Work, Notes, CV, About or Contact describe the old portfolio framing. The title card still credits the maker ("c45p4r presents" / 「c45p4r 出品」).
 
 Read these first, in order:
 1. This file.
@@ -10,10 +12,14 @@ Read these first, in order:
 
 ## Stack and commands
 
-- **Framework:** Astro 7 and Keystatic, with content collections in `src/content` (Markdoc, YAML) and the schema in `keystatic.config.ts`.
-- **Hosting:** Cloudflare Workers through `@astrojs/cloudflare`, with the Worker `c45p4r-dev` serving the custom domain c45p4r.dev. Config is in `wrangler.jsonc`.
+- **Repo:** `C45p4r/hk-night-drive` (renamed from `c45p4r.dev` on 2026-12-04). The local folder is still `c45p4r.dev`.
+- **Framework:** Astro 7 with one persistent React Three Fiber island. Keystatic, Markdoc and the content collections only served the portfolio pages; M4 checkpoint 1 removes them, and the playlist becomes a plain data file.
+- **Hosting:** Cloudflare Workers through `@astrojs/cloudflare`. Config is in `wrangler.jsonc`.
+  - Today the Worker `c45p4r-dev` serves the custom domain c45p4r.dev.
+  - Later the drive moves to the path **c45p4r.dev/hk-night-drive**, with the domain's root going to a separate portfolio. Keep every URL, asset and fetch base-path safe (`import.meta.env.BASE_URL`), so the move is a config change.
+  - Workers Builds requires `name` in `wrangler.jsonc` to match the Worker, so the Worker keeps the name `c45p4r-dev` until the move; renaming it needs Caspar in the Cloudflare dashboard.
 - **Commands:**
-  - `npm run dev` starts local dev, with Keystatic at `/keystatic` using local storage.
+  - `npm run dev` starts local dev.
   - `npm run build`, then `npx wrangler deploy`, is what CI runs.
 - **Deploy:** every push to `main` deploys to production through Workers Builds, and other branches get preview URLs. Keep `main` deployable.
 - **Branches:** all work goes on `develop`, in small focused commits pushed as you go. Never commit to or push `main`. Caspar reviews and refines on `develop` and merges to `main` himself.
@@ -21,94 +27,98 @@ Read these first, in order:
   - `compatibility_date` must not be newer than the date Workers Builds supports.
   - Sessions and the Images binding are off on purpose (`session: false`, `imageService: 'passthrough'`).
   - `/learning-hub*` and `/trip-ahead*` are served by other Workers behind Cloudflare Access. Never add routes for them here.
-- **Planned 3D stack:** `three` (WebGPURenderer with automatic WebGL 2 fallback, TSL), `@react-three/fiber`, `@react-three/drei`, `nanostores`, `gsap`, `simplex-noise`, plus `leva` and `stats-gl` in dev. Check the current versions before installing.
+  - The Leva panel, stats overlay and the `G` key's T_12831 overlay show only in local dev and on previews with `?tune`, never on the production host (the hostname check in `src/drive/dev/gate.ts`, and the panel code in a lazily loaded chunk).
+- **3D stack:** `three` (WebGPURenderer with automatic WebGL 2 fallback, TSL), `@react-three/fiber`, `nanostores`, `simplex-noise`, plus `leva` and `stats-gl` in dev. Check the current versions before installing anything new.
 
 ## Non-negotiables
 
 1. **No human is ever created or shown.** That means no driver body, hands, arms or legs, and no reflection of one. It also means no pedestrians, no people in other vehicles (use tinted glass), and no silhouettes in windows or posters. The point of view has no body. This holds for every asset, texture and generated image.
 2. **The car is exact.** It's a Lexus CT200h F Sport, late-2017 facelift, white exterior, Black/Red interior, right-hand drive. Every vent, stalk, physical button, the steering wheel and the whole instrument cluster are present and in their real places. The phone sits on a clip mount on the right vent, right of the wheel.
 3. **The camera is the driver's eye, matched to Lexus press photo T_12831.** The specification is in the skill. The cabin has real 3D depth with no flat panel cut-outs, and lines converge as a real lens sees them.
-4. **The road is the Island Eastern Corridor, westbound, at night, just after rain.** The Central skyline is ahead, with Victoria Harbour and the Kowloon shore on the right and North Point and Quarry Bay on the left. Traffic keeps left. The road climbs, dips and bends gently.
-5. **Hong Kong Transport Department standards only** for signs and markings. Nothing is invented (rules are in the skill).
-6. **Navigation:**
-   - No traditional header or footer.
-   - Navigation is the half-open sun visor, with paper corners in its pouch as links (Work, Notes, CV, About, Contact).
-   - Pages are also reached by changing lane under the gantry.
-   - Page content shows on the HUD. Everything stays reachable by keyboard and screen reader.
+4. **The road is the Island Eastern Corridor, westbound, at night, just after rain.** The Central skyline is ahead, with Victoria Harbour and the Kowloon shore on the right and North Point and Quarry Bay on the left. Traffic keeps left. The road climbs, dips and bends gently. Its layout is the real one: the real mainline lane count, and exits that peel off as scenery. Autopilot never takes an exit.
+5. **Hong Kong Transport Department standards only** for signs and markings, with real destinations on them. Nothing is invented (rules are in the skill).
+6. **No site chrome:**
+   - No header or footer.
+   - The half-open sun visor holds an Octopus card and a parking ticket as props, plus one card that opens **About this drive** (controls and credits) as a real HTML dialog on the HUD.
+   - Skip intro, Simple view and Sound stay available. Everything stays reachable by keyboard and screen reader.
 7. **Traffic:** at most five vehicle models, light night traffic, and no model repeated back to back.
 8. **Randomness is seeded.** Use a seeded RNG plus simplex noise for every repeating thing. Golden-frame tests use a fixed seed; production uses a new seed per visit.
 9. **Accessibility and performance budgets** follow `docs/brief.md` (*Responsive, performance & accessibility*, *Quality tiers*). Lite mode always works without WebGL.
 10. **Licences:**
-    - Every third-party asset goes in `CREDITS.md` with its source and licence.
+    - Every third-party asset goes in `CREDITS.md` with its source and licence, and the About this drive dialog lists them (CC BY needs visible credit).
     - The Lexus press photos are for editorial use only. Never commit them; keep local copies in `docs/refs/local/` or `public/_ref/` (both gitignored).
 
 ## Corrections since the brief
 
+- **Standalone project (2026-12-04):** the portfolio framing is gone. That covers the pages, page lanes, parking to open a page, the visor links, CV eject, the nav screen's page destinations, music ducking under pages and the AI co-pilot over case studies. Everything else in the brief stands.
 - **POWER button:** it's on the dash at the right end of the centre vents, just left of the cluster hood. Photo T_12831 shows it clearly, so the brief's "exact spot to confirm" is settled.
 - **Remote Touch:** it's a mouse-like joystick controller at the front of the armrest, not a touchpad.
 - **Cluster:** one large central speedometer between two small screens (hybrid system indicator or tachometer on the left, information display, gear and fuel on the right).
-- **Cabin approach:** blockout first, with simple shapes placed at the traced positions so the camera and layout are proven in WebGL. Detailed Blender modelling comes after the look test.
 - **Camera:** it's lower than a typical seated eye, to match the press photo, so little road surface shows above the dash. The `eyeLift` tunable exists so Caspar can trade some of that likeness for more road.
 
-## Milestone 1: vertical slice (greybox drive)
+## Milestones
 
-Build on `develop` in small commits and push them; each push gives a preview URL. Don't merge to `main`.
+Done:
+- M1 greybox drive (2026-12-03).
+- M2 look test (2026-12-03).
+- M3 the car: Blender cabin and exterior, live instruments and controls, start-up, car park intro, phone player (2026-12-04).
 
-**Checkpoints:** stop and wait for Caspar's review at each one. Hand over the preview URL and the frames each time.
-1. After the driver camera and cabin blockout. Include the frame 3 overlay with T_12831.
-2. After the endless road and gantry.
-3. At the end of M1.
+### Milestone 4: standalone, and the city loop
 
-**Scope**
-- One persistent R3F canvas island on the home page, with `aria-hidden`, and Astro view transitions with `transition:persist` so page changes never reload the scene.
-- **Driver camera** per the skill, with `eyeLift`, `fov` and `pitch` exposed in Leva.
-- **Devices:** desktop and laptop get the 3D drive. Phones (portrait, under 768 px) get Lite mode in M1; the portrait 3D layout comes later.
-- **HUD headline:** read it from the Keystatic `site` singleton (`headline`, `tagline`). Use the placeholder `[Name · Role]` for now.
-- **Cabin blockout** at the traced positions. It must include:
-  - the wheel with its spokes, button pads and the three stalks;
-  - the instrument cluster as a live canvas texture (speed, gear, mode);
-  - the centre screen, vents, hazard button, POWER button and climate panel;
-  - the console with the shift lever, drive-mode dial, P switch and Remote Touch;
-  - the right vent with the phone;
-  - the A-pillar, side window, door mirror and door panel;
-  - the rear-view mirror;
-  - the half-open sun visor with its papers.
+Build on `develop` in small commits and push them; each push gives a preview URL. Don't merge to `main`. Start each checkpoint only when Caspar says so, and stop for his review at the end of each one, handing over the preview URL, the golden frames, frame times, tunables, decisions and open items.
 
-  Use matte greys plus a few emissive parts. No textures yet.
-- **Endless road:** greybox, a spline treadmill of about 6 tiles of 100 m with gentle grade and curve, four page lanes plus the through lane, lane lines, parapets and lamp posts.
-- **One overhead gantry** with five green panels (Work, Notes, CV, About, Central), repeating every loop as a real 3D object.
-- **Driving:** autopilot in the through lane; A/D (←/→) changes lane; W/S changes speed. After 15 s without input, autopilot resumes.
-- **Work lane:** taking it slows the car, it parks, and the Work page opens on the HUD as a real HTML dialog (focus trapped, Esc closes it and you return to the road).
-- **Navigation without driving:** visor links work without driving and on Lite mode.
-- **Dev and Lite:**
-  - the Leva panel and stats overlay show in local dev, and on preview builds when the URL has `?tune`. They never show on c45p4r.dev: check `location.hostname !== 'c45p4r.dev'` and keep the panel code in a lazily loaded chunk. A "Copy values" button exports the current values as JSON for `tunables.ts`;
-  - a `G` key (same conditions as the panel) that toggles a 40% opacity overlay of `public/_ref/T_12831.jpg` (if present), for camera alignment;
-  - Lite mode: a static poster with the visor links, used without WebGL or with `prefers-reduced-motion`.
+1. **Standalone.**
+   - Remove the portfolio:
+     - the `/work`, `/notes`, `/cv`, `/about` and `/contact` pages;
+     - Keystatic, Markdoc and the content collections (the playlist becomes a data file);
+     - page state, page lanes and parking to open a page;
+     - the nav screen's page destinations, CV eject and music ducking for pages;
+     - the navigation tests;
+     - portfolio titles and meta.
+   - Real IEC layout: the mainline with the real lane count from references, and gantry and advance signs with real destinations. Exits peel off as scenery, and P or Space pulls over at a lay-by.
+   - The visor gets its props and the About this drive card. Lite mode is the poster plus that card.
+   - Base-path safe URLs throughout.
+   - Redefine golden frames 4 (mid lane change) and 5 (pulled over at a lay-by).
+2. **The city loop.**
+   - City kit along the whole loop, not just the frame 3b view: a pool of IEC building types re-dressed from the seed.
+   - Harbour and Kowloon shore with real parallax.
+   - Roadside variety: noise barriers, planters, CCTV, emergency phones, chainage markers.
+   - The remaining TD signs: 1 km and 500 m advance signs, countdown markers, speed limit and a journey time indicator.
+3. **Traffic, and the end of M4.**
+   - Five generic unbadged models with tinted glass: a red taxi, an MPV, an EV saloon (with a police variant), a light van and a double-decker. They follow the brief's traffic rules.
+   - Pass the M4 acceptance checks.
 
 **Acceptance checks**
-- The golden frame "cabin, cruising, gantry ahead" overlays T_12831 within roughly ±2% screen width for the wheel, cluster, centre screen, vents, POWER button, A-pillar base and door mirror.
-- Work is reachable by driving, by the visor, by keyboard only, and in Lite mode.
+- No portfolio page, link, title or text remains, and the old page URLs return the 404 page.
+- About this drive opens from the visor, by keyboard only and in Lite mode. Esc closes it and returns to the road.
+- Every new sign and marking follows TD standards with real destinations.
+- Golden frames at seed 1997, 1440×900, at the High and Medium tiers. Frame 3 still overlays T_12831 within roughly ±2% screen width.
 - 60 fps on an Apple-silicon laptop at the High tier, with no console errors.
-- First paint stays within budget; the 3D code loads after it.
-- Nothing human appears anywhere.
+- The chunk needed to start driving stays under 400 KB gzip; the city kit and traffic load as their own chunks or as glTF assets.
+- Nothing human appears anywhere, including inside vehicles.
 
-**Out of scope for M1:** the car park intro, traffic, city buildings, rain, reflections, bloom, audio, the music player, Easter eggs and real content.
+**Out of scope for M4:** the portrait 3D layout for phones (phones stay on Lite), the actual move to `/hk-night-drive`, and v2 roads.
 
-## Code layout (planned)
+## Code layout
 
 ```
 src/drive/               React island for the 3D drive
-  Drive.tsx              canvas, renderer, quality tier, Lite fallback
-  camera/DriverCamera.tsx
-  cabin/Blockout.tsx     traced cabin parts (one component per part group)
-  cabin/clusterTexture.ts
-  road/Treadmill.tsx     spline tiles, lanes, parapets, lamps
-  signs/Gantry.tsx       TD-standard panels as 3D meshes with canvas-text textures
-  hud/Hud.tsx            HUD dialog layer (HTML)
-  state.ts               nanostores: page, lane, speed, mode, autopilot
+  Drive.tsx, DriveCanvas.tsx, Driving.tsx   canvas, renderer, tier, Lite fallback, sim hook-up
+  camera/                driver camera and projection
+  cabin/                 Blender cabin model, cluster texture, materials, trace
+  cockpit/               working controls, centre screen, phone
+  road/                  spline treadmill tiles, layout, lamps, dressing
+  signs/                 TD-standard gantry panels (canvas-text textures)
+  city/                  procedural city, skyline, signs
+  look/                  wet road, drizzle and wipers, spill, post, lighting
+  intro/                 car park, exterior, intro flow
+  audio/                 synthesised car sound, music player
+  state.ts, sim.ts       nanostores and the driving simulation
   rng.ts                 seeded RNG + simplex helpers
   tunables.ts            every Leva value with its default (committed after tuning)
-src/components/Visor.astro   visor links (works with or without the canvas)
+src/components/          Astro components: visor, HUD dialog, intro layer, Lite poster, view toggle
+scripts/blender/         Blender scripts that build and export the glTF models
+public/models/           exported glTF models
 docs/refs/               reference pack (no editorial-only images)
 tests/golden/            Playwright golden-frame specs + baseline PNGs
 ```
@@ -116,7 +126,7 @@ tests/golden/            Playwright golden-frame specs + baseline PNGs
 ## Working loop
 
 1. **Plan:** restate the milestone's acceptance checks and anything in the brief you'd question before writing code.
-2. **Build:** small, focused commits on `develop`, pushed as you go (one part per commit, e.g. camera, wheel, road tiles, gantry).
+2. **Build:** small, focused commits on `develop`, pushed as you go (one part per commit).
 3. **Verify:**
    - Playwright (the MCP server is configured in `.mcp.json`) captures the golden frames with a fixed seed at the High and Medium tiers.
    - Compare them with `docs/refs/mockup-driving-pov.png` and, locally, the T_12831 overlay.
@@ -127,5 +137,5 @@ tests/golden/            Playwright golden-frame specs + baseline PNGs
 ## Tools
 
 - **Playwright MCP** (`.mcp.json`) for screenshots, console and performance checks. Use a real GPU browser on this machine.
-- **Blender MCP** (`.mcp.json`, server `mcp-for-blender`). It needs Blender open with the "MCP for Blender" add-on enabled (`uvx mcp-for-blender install-addon`). It runs Python inside Blender, so use it only for this project's assets. It isn't needed for M1.
-- **frontend-design skill** for the HUD, visor papers and Lite mode.
+- **Blender MCP** (`.mcp.json`, server `mcp-for-blender`). It needs Blender open with the "MCP for Blender" add-on enabled (`uvx mcp-for-blender install-addon`). It runs Python inside Blender, so use it only for this project's assets.
+- **frontend-design skill** for the HUD dialog, visor card and Lite mode.

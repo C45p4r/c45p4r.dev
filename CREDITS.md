@@ -1,6 +1,6 @@
 # Credits
 
-Every third-party asset used on c45p4r.dev: models, textures, HDRIs, fonts, sounds, music, shaders, code that isn't an npm dependency. The About page lists these.
+Every third-party asset used in HK Night Drive: models, textures, HDRIs, fonts, sounds, music, shaders, code that isn't an npm dependency. The About this drive dialog lists these.
 
 | Asset | Used for | Source | Author | Licence | Changes made |
 | --- | --- | --- | --- | --- | --- |

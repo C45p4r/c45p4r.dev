@@ -1,6 +1,6 @@
 ---
 name: hk-night-drive
-description: How to build and check the c45p4r.dev 3D night drive (driver camera, Lexus CT200h cabin, endless Island Eastern Corridor, Hong Kong signage, look, performance and golden-frame verification). Use for any work under src/drive, on 3D assets, or on scene visuals.
+description: How to build and check the HK Night Drive 3D experience (driver camera, Lexus CT200h cabin, endless Island Eastern Corridor, Hong Kong signage, look, performance and golden-frame verification). Use for any work under src/drive, on 3D assets, or on scene visuals.
 ---
 
 # HK Night Drive: build guide
@@ -94,7 +94,7 @@ The cabin the drive loads is `public/models/cabin.glb`, built by scripts in `scr
 - **One script per part group:** `wheel.py`, `dash.py`, `right.py`, `console.py`, `door.py`, `overhead.py`, `column.py`. Each one clears its own collection under "cabin", rebuilds it and hides the blockout parts it replaces. Shared helpers are in `lib.py` (eye ↔ Blender axes, `at(px, py, depth)`, materials, `make`) and `shapes.py` (frames, slabs, draped surfaces, sweeps).
 - **Traced on the photo:** most surfaces are photo-pixel outlines dropped along the eye's rays onto planes or blended plane depths (`draped`, `Frame.traced`). They match T_12831 by construction. Neighbouring outlines should overlap a few pixels, with the rear one tucked under, so no gap opens when `eyeLift` moves the eye.
 - **Names:** a control the code will drive gets `part="name"`, and parts that move together share a `group` (the wheel, the visor, the door mirror). Everything else joins one static mesh. Material slots carry the drive's material keys (`materials.ts`), which `CabinModel` swaps in by name.
-- **Code-built on purpose:** the live cluster screen and the visor papers (they carry the HTML links).
+- **Code-built on purpose:** the live cluster screen and the visor props and card (the card is the HTML button that opens About this drive).
 - **Loop:** run a part script in Blender (reload `lib` and `shapes` first). Then `render_check.py` (`RENDER_CAMERA` Photo or Golden) and `python3 scripts/blender/overlay.py <png> 0.5` to compare with the photo. Then `export_cabin.py`, then `node scripts/optimize-cabin.mjs`. Renders go to `test-results/blender/`; never commit them, since the overlays contain the editorial photo.
 
 ## Cockpit (working controls, from M3 checkpoint 2)
@@ -109,7 +109,7 @@ The controls, lamps and displays work on the Blender model only, from `src/drive
 
 ## Road (Island Eastern Corridor, westbound)
 
-- Elevated expressway. Traffic keeps left. Four page lanes plus the through lane on the far right, where autopilot cruises.
+- Elevated expressway. Traffic keeps left. The real IEC westbound mainline lane count (confirm it from references); exits peel off as slip roads that are scenery only, and autopilot never takes them. M1–M3 built four page lanes plus a through lane; M4 checkpoint 1 replaces that layout.
 - **Treadmill:** about 6 tiles of 100 m on a seeded 3D spline (±3% grade, long shallow curves, slight bank). The tile that passes behind the camera jumps to the front. Joins are always continuous in position, tangent and bank.
 - **Roadside:** concrete parapets with drainage slots, steel barriers with irregular reflectors, noise barriers on the city side, planters and lamp posts. Every object gets a base spacing, plus random offset, plus a small chance of being skipped. Never place anything at a fixed interval.
 - **Far layers:** the Central skyline ahead and the harbour and Kowloon on the right are slow-parallax panoramas that wrap.
@@ -123,17 +123,17 @@ Sources: TD *Transport Planning & Design Manual*, Vol. 3; *Road Users' Code*, ch
   - Route number: black on a yellow shield. The IEC is believed to be Route 4; confirm before shipping.
   - Exit number: white on a black plate.
 - **Text:** English above Traditional Chinese, in the Transport typeface family (a heavy weight on dark backgrounds) with a matching Chinese face. Check font licences first; until then, use a close open font and mark it in `CREDITS.md`.
-- **Gantry for M1:** five panels, *1 Work 作品*, *2 Notes 筆記*, *3 CV 履歷*, *4 About 關於* and *4 Central 中環* (route shield), each with a down arrow over its lane.
+- **Gantry:** one panel per lane with the real IEC westbound destinations (for example *Central 中環*, *Wan Chai 灣仔*, *Causeway Bay 銅鑼灣*) and the route shield on the mainline panel, each with a down arrow over its lane. Confirm the destinations and exit numbers from references; don't invent them. (M1–M3 showed the portfolio pages here.)
 - **Markings** (checked against TPDM Vol. 3 ch. 5, August 2026 edition; the values live in `road/layout.ts` `MARKING`, with the clauses cited):
   - lane lines RM 1102 for 70 km/h or more: 2 m mark, 7 m gap, 100 mm wide;
   - edge lines RM 1109: continuous, 100 mm, on the marginal strip against the carriageway edge;
   - where lanes leave as a slip road on an expressway, the line between them is the lane-drop line RM 1143 (300 mm, 1 m mark, 1 m gap), up to the gantry here;
-  - from the gantry to the split it's double white lines RM 1001 (two continuous 150 mm lines, 100 mm apart; 5.3.2.1–2, 3.4.2.26), so the page is chosen at the gantry and nobody crosses after it;
+  - from the gantry to the split it's double white lines RM 1001 (two continuous 150 mm lines, 100 mm apart; 5.3.2.1–2, 3.4.2.26), so the lane is chosen at the gantry and nobody crosses after it;
   - gores on trunk roads use the prohibitory chevrons RM 1035 / 1036: 90°, point toward oncoming traffic, 2–3 m pitch, inside a continuous outline with no gap;
   - after carriageways merge, at least seven warning-line marks RM 1105 (6 m mark, 3 m gap);
   - road studs: white on lane lines, red on the nearside edge, amber on the offside edge, green along the broken line where a slip road leaves or joins (5.5, Diagram 5.6.4.1);
   - overhead structures: at least 5.1 m clear for new ones, measured to the lowest part of the gantry (2.3.3.34, 3.2.6.10);
-  - lane words in the TD letter and character style (for example 作品 / WORK), foreshortened as painted.
+  - lane words in the TD letter and character style (for example 中環 / CENTRAL), foreshortened as painted, only where the real road has them.
 - Match real IEC photos for sizes and spacing. Don't invent elements.
 
 ## Look (after M1; keep the hooks)
@@ -158,13 +158,13 @@ Follow the brief: Ultra, High (0.85× resolution), Medium (0.7×, probe reflecti
 
 Run Playwright with seed `1997` at 1440×900 for the High and Medium tiers. Capture these frames:
 
-| # | Frame | M1? |
-| --- | --- | --- |
-| 1 | Car park approach, 35° off the front left | later |
-| 2 | Cabin at START (cluster sweep), pulled over at the lay-by | M3 |
-| 3 | Cruising, gantry about 150 m ahead | **yes** |
-| 4 | Mid lane change into Work | **yes** |
-| 5 | Parked, Work open on the HUD | **yes** |
+| # | Frame |
+| --- | --- |
+| 1 | Car park approach, 35° off the front left (the intro's walk step) |
+| 2 | Cabin at START (cluster sweep), pulled over at the lay-by |
+| 3 | Cruising, gantry about 150 m ahead (3b: about 40 m) |
+| 4 | Mid lane change on the mainline |
+| 5 | Pulled over at a lay-by (M1–M3: parked with Work open on the HUD; redefined in M4 checkpoint 1) |
 
 For each frame, check:
 - the T_12831 overlay alignment (frame 3);

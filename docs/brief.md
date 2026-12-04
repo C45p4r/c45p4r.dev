@@ -1,21 +1,21 @@
-# c45p4r.dev — HK Night Drive design brief
+# HK Night Drive — design brief
 
-> Exported from the design doc (rev 63) on 2026-12-03 for build sessions. CLAUDE.md lists corrections made since; where they differ, CLAUDE.md wins. Two diagrams in the doc are replaced here by text placeholders.
+> Exported from the design doc (rev 63) on 2026-12-03 for build sessions. CLAUDE.md lists corrections made since; where they differ, CLAUDE.md wins. Two diagrams in the doc are replaced here by text placeholders. On 2026-12-04 the drive became a standalone project instead of Caspar's portfolio: the portfolio parts (pages, page lanes, visor links, CV eject, the co-pilot over case studies) have been taken out of this brief, and everything else stands.
 
 Dec 2, 2026 · @Gwai
 
 ## Concept
 
-c45p4r.dev is an endless night drive through a cyberpunk Hong Kong, seen from the driver's seat of my own Lexus CT200h. The car drives itself; visitors can take the wheel with WASD, and overhead gantry signs lead to each page.
+HK Night Drive is an endless night drive through a cyberpunk Hong Kong, seen from the driver's seat of my own Lexus CT200h. It starts in a car park, drives out onto the Island Eastern Corridor and never ends. The car drives itself; visitors can take the wheel with WASD.
 
 **Experience goals**
 
-- **Memorable in 5 seconds.** The first frame says "this person builds things" before a word is read.
-- **Usable in 30 seconds.** A recruiter can reach Work or CV from the sun visor without driving or watching the intro.
-- **Personal.** A real car, real roads, real nostalgia: the site tells a story about who I am.
+- **Memorable in 5 seconds.** The first frame is unmistakably a rainy night drive in Hong Kong, before a word is read.
+- **Easy in 30 seconds.** Nothing to learn: the car drives itself, and the controls and credits are one card away in the sun visor.
+- **Personal.** A real car, real roads, real nostalgia.
 - **Calm, not a game.** Lo-fi, rain, sodium light. No score, no crashes, no timer.
 
-**Why it suits AI engineer roles:** it shows real-time 3D, performance engineering and product taste in one place, and leaves room for an AI feature later (an "ask the co-pilot" chat over my case studies).
+**Why build it:** it shows real-time 3D, performance engineering and product taste in one place.
 
 ## Look & feel
 
@@ -55,10 +55,10 @@ The site plays like a short Hong Kong film: the driver's seat is home, and a few
 | --- | --- | --- |
 | Leaving the car park | Low exterior tracking shot as the white CT200h noses out of the exit into the neon street | Cut back to POV |
 | Joining the Corridor | Drone pull-up revealing the harbour and the Central skyline ahead | Drops back into the seat |
-| Taking a page exit | Side tracking shot as the car peels off down the slip road | POV as it slows and parks |
-| Back to the road | Rear chase shot as the car merges into the through lane | POV |
+| Pulling over | Side tracking shot as the car eases onto a lay-by | POV as it stops |
+| Back to the road | Rear chase shot as the car merges back into traffic | POV |
 
-Rules: any key, click or tap skips a shot instantly; shots never play while a page is open; reduced motion and Simple view turn them off; letterbox bars appear only during shots.
+Rules: any key, click or tap skips a shot instantly; shots never play while the dialog is open; reduced motion and Simple view turn them off; letterbox bars appear only during shots.
 
 **Film look: Wong Kar-wai Hong Kong**
 
@@ -71,13 +71,13 @@ Rules: any key, click or tap skips a shot instantly; shots never play while a pa
 
 - Lo-fi playlist on the phone.
 - Driving mix, all driven by speed and load: the hybrid's near-silent EV hum at low speed, the 1.8 L petrol engine fading in under acceleration and higher speed; wind noise rising around the A-pillars and mirrors with speed; tyre roar plus wet hiss on asphalt, with a thud at every expansion joint. On top: rain on the roof and glass, wiper thunk, indicator tick on lane changes, tunnel whoosh, exit barrier clunk, the car park's buzzing tube in the intro.
-- Music ducks under a parked page and fades back when driving resumes.
+- Music ducks while the About this drive dialog is open and fades back when it closes.
 
 **Accessibility and control (always available)**
 
 - Experience level is chosen automatically from the device test and the OS reduced-motion setting.
 - A "Skip to content" link is the first thing keyboard users reach.
-- A small control strip on the passenger side of the dash is always visible: **Simple view** (plain accessible site), **Reduce motion** (no shots, smears, sway or bumps), **Sound** on/off. The same settings live on the Octopus card in the visor pouch.
+- A small control strip on the passenger side of the dash is always visible: **Simple view** (the still poster with plain HTML), **Reduce motion** (no shots, smears, sway or bumps), **Sound** on/off. The same settings live on the Octopus card in the visor pouch.
 - Choices are remembered for the next visit.
 
 **Fixed moment:** always about 2 a.m., just after rain, light drizzle. One mood, tuned to perfection.
@@ -96,8 +96,8 @@ Rules: any key, click or tap skips a shot instantly; shots never play while a pa
 
 **Typography**
 
-- **Signs:** a Transport-style sans for English plus a bold CJK sans for Chinese, white on green, like real HK gantries. Pages get bilingual names (Work 作品, Notes 筆記, CV 履歷, About 關於).
-- **Panels and header:** a clean grotesk (for example Inter or Geist) for reading; a mono for small HUD labels.
+- **Signs:** a Transport-style sans for English plus a bold CJK sans for Chinese, white on green, like real HK gantries, with real bilingual destinations (Central 中環, Wan Chai 灣仔).
+- **Panels:** a clean grotesk (for example Inter or Geist) for reading; a mono for small HUD labels.
 
 **Sound (all optional, muted until "start engine")**
 
@@ -113,8 +113,8 @@ My car: white exterior, Black/Red leather interior, right-hand drive. The whole 
 
 | Screen area | Car part | Job on the site |
 | --- | --- | --- |
-| Top | Driver's sun visor, half down, with a pouch of paper corners; rear-view mirror; Autotoll tag on the glass | Navigation (see Navigation) |
-| Middle | Windscreen, A-pillars, white bonnet edge | The drive, gantry signs, parked page panels |
+| Top | Driver's sun visor, half down, with a pouch of paper corners; rear-view mirror; Autotoll tag on the glass | Props and the About this drive card (see Navigation) |
+| Middle | Windscreen, A-pillars, white bonnet edge | The drive, gantry signs, the HUD dialog |
 | Bottom | Full dashboard and centre panel, F Sport wheel, phone | Live status and working controls |
 
 **F Sport cabin details**
@@ -150,18 +150,18 @@ The steering wheel rim sits in front of the cluster and hides its lower edge, as
 
 | Control | Real CT200h detail (sources) | Job on the site |
 | --- | --- | --- |
-| 10.3-inch widescreen | Sits on top of the centre console ([CarsGuide](https://www.carsguide.com.au/lexus/ct200h/vs/lexus-is300h)) | Nav map with pages as destinations; boot animation at start-up |
+| 10.3-inch widescreen | Sits on top of the centre console ([CarsGuide](https://www.carsguide.com.au/lexus/ct200h/vs/lexus-is300h)) | Nav map following the car along the Corridor; boot animation at start-up |
 | Analogue clock, emergency flasher (hazard) | On the instrument panel's centre section ([owner's manual index](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)) | Clock = visitor's local time; hazard = pull over and park |
 | Climate controls | Dual-zone with digital display ([CarExpert](https://www.carexpert.com.au/lexus/ct/2018/f-sport/interior)); climate and audio controls run along the lower centre console ([CarsGuide](https://www.carsguide.com.au/lexus/ct200h/vs/lexus-is300h)) | Temp = rain intensity, fan = wiper speed, front defog clears a fogged windscreen (easter egg) |
-| Audio with CD slot | An old-school CD player among those lower controls ([CarsGuide](https://www.carsguide.com.au/lexus/ct200h/vs/lexus-is300h)) | Volume knob = music volume; eject = download my CV as PDF |
-| Shift lever + P switch | Short spring-loaded joystick reviewers call dash-mounted ([CarAdvice](https://www.caradvice.com.au/604982/2018-lexus-ct200h-f-sport-review/)), with a separate P position switch ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)) | D when driving; P lights when parked on a page |
+| Audio with CD slot | An old-school CD player among those lower controls ([CarsGuide](https://www.carsguide.com.au/lexus/ct200h/vs/lexus-is300h)) | Volume knob = music volume |
+| Shift lever + P switch | Short spring-loaded joystick reviewers call dash-mounted ([CarAdvice](https://www.caradvice.com.au/604982/2018-lexus-ct200h-f-sport-review/)), with a separate P position switch ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)) | D when driving; P lights when parked |
 | Remote Touch controller | Joystick-style controller directly behind the shift lever ([Lexus](https://pressroom.lexus.com/lexus-ct-200h-design/)) | Moves the cursor on the nav map |
 | Drive mode select dial | Rotary dial on the centre console: turn right for Sport, push for Normal, turn left for Eco ([CarAdvice](https://www.caradvice.com.au/604982/2018-lexus-ct200h-f-sport-review/)) | Drive pace and cluster colour |
 | EV drive mode switch, seat heater switches | Both in the centre console group ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)); seat heaters are rotating knobs ([Goodwood](https://www.goodwood.com/grr/road/the-goodwood-test/the-goodwood-test-lexus-ct200h/)) | EV = near-silent cruise; seat heat warms the colour grade |
 | Cupholders, USB / AUX, power outlet, security indicator | Centre console group ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)); two deep cupholders ([CarAdvice](https://www.caradvice.com.au/604982/2018-lexus-ct200h-f-sport-review/)) | A lemon tea carton in the cupholder; security LED blinks before START |
 | POWER (ignition) switch | On the instrument panel ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)); exact spot in an RHD car to confirm from photos | START in the intro |
 | Parking brake | Foot-operated pedal ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)) | A release clunk in the sound mix when pulling out of the bay |
-| Overhead | Interior and personal lights by the mirror, sun visors with vanity mirrors, optional moon roof switches ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)) | Visor = navigation; personal lights glow faintly |
+| Overhead | Interior and personal lights by the mirror, sun visors with vanity mirrors, optional moon roof switches ([manual](https://www.notice-facile.com/en/manual/1239336/lexus+ct-200h-2011)) | Visor = props and the About this drive card; personal lights glow faintly |
 
 **Phone:** in a vent mount to the right of the steering wheel (door side), as in my car.
 
@@ -172,7 +172,7 @@ The steering wheel rim sits in front of the cluster and hides its lower edge, as
 - **Parallax:** the camera moves slightly (sway and bumps), so near parts (wheel, pillar) shift more than far ones (passenger dash, mirror), and the city shifts against the cabin.
 - **Light that wraps the space:** passing lamps and neon sweep across the dash, leather and headliner in order, front to back; soft shadows sit in recesses (contact shadows, baked ambient occlusion).
 - **Reflections:** the windscreen faintly reflects the dash top at night; glossy trim and the screen glass catch passing lights.
-- **Subtle depth of field:** the cluster and near wheel are a touch soft when the eye is on the road, and the road softens when a page opens on the HUD.
+- **Subtle depth of field:** the cluster and near wheel are a touch soft when the eye is on the road, and the road softens when the dialog opens on the HUD.
 
 **Road feel (camera motion, all off with Reduce motion)**
 
@@ -197,7 +197,7 @@ A 20–30 second interactive opening on the first visit only. "Skip intro" is al
 2. **Sit in.** The door opens, the camera lowers into the red seat, the door closes with a muffled thunk, cabin lights fade up.
 3. **Adjust the mirror.** The rear-view mirror is slightly off; drag it straight. This teaches dragging and shows the car park behind. The sound choice appears here (sound on / stay silent).
 4. **Press START.** The engine start button glows. On press: cluster needle sweep, the 10.3-inch screen boots with a c45p4r splash, READY lamp, the phone lights up and the music fades in. This click is what unlocks audio in the browser.
-5. **Drive out.** Gear to D and pull out of the bay. The light builds from dark to bright: the dim car park with its flickering tubes, the spiral ramp lit by a few sodium lamps, the exit barrier framed against a glowing opening, then out onto the wet, neon street and up onto the Island Eastern Corridor westbound. Exposure opens up as you leave, like eyes adjusting. Autopilot takes over and the visor papers glint once to show where the pages are.
+5. **Drive out.** Gear to D and pull out of the bay. The light builds from dark to bright: the dim car park with its flickering tubes, the spiral ramp lit by a few sodium lamps, the exit barrier framed against a glowing opening, then out onto the wet, neon street and up onto the Island Eastern Corridor westbound. Exposure opens up as you leave, like eyes adjusting. Autopilot takes over and the card in the visor glints once to show where the controls and credits are.
 
 The car park is a small extra scene loaded first (budget < 2 MB) while the city streams in behind it.
 
@@ -244,7 +244,7 @@ Nothing is placed at a fixed interval: each object has a base spacing plus rando
 **Driving rules**
 
 - Traffic keeps left, as in HK. Fast lane on the right.
-- The road is four lanes plus the through lane on the far right, where autopilot cruises. Each of the four left lanes leads to one page.
+- The road has the real IEC mainline lane count. Exits peel off on their own slip roads as scenery; autopilot never takes them.
 - Elevated flyover: concrete parapets, crash barriers, curved noise barriers on the city side, harbour visible over the right parapet.
 
 **Traffic (v1): five models, light night traffic**
@@ -257,7 +257,7 @@ Nothing is placed at a fixed interval: each object has a base spacing plus rando
 | 4 | Light van (HiAce style) | White, silver | Delivery van; no logos |
 | 5 | Double-decker bus | Generic night-route livery | Rare: at most one per loop |
 
-Rules: 0–3 other vehicles in view, usually 1; long empty stretches of road; the same model never appears twice in a row, and the same model + colour not within about two minutes; the police variant at most once every few minutes. Cars overtake and fall back at believable speeds; nobody blocks a page lane. No people visible in any vehicle (tinted glass).
+Rules: 0–3 other vehicles in view, usually 1; long empty stretches of road; the same model never appears twice in a row, and the same model + colour not within about two minutes; the police variant at most once every few minutes. Cars overtake and fall back at believable speeds. No people visible in any vehicle (tinted glass).
 
 **Real HK road signs and markings**
 
@@ -330,39 +330,34 @@ The city is built from at least 16 HK building types and 30+ street props, mixed
 
 ## Navigation
 
-Pages are lanes. To open a page, change into its lane before the split; the lane peels off as a slip road, the car slows, parks at a lay-by and the page opens over the windscreen. Staying in the right-hand through lane keeps the drive going.
-
-&#91;embedded content: navigation flow · drive to a page, or skip with the header\]
+There is nowhere to navigate to: the drive is the whole experience. Lane changes, the gantries and the visor are part of the drive, not a menu.
 
 **Gantry signs**
 
 - **All signs are real 3D objects in the world**, lit and reflected on the wet road, approaching and passing overhead. Nothing sign-like is a flat overlay on the screen.
-- **Every loop repeats the same sequence:**
-  1. Roadside advance sign, 1 km: "Work · Notes · CV · About" with lane arrows.
+- **Every loop repeats the same sequence**, with real IEC westbound destinations:
+  1. Roadside advance sign, 1 km, with lane arrows.
   2. Roadside advance sign, 500 m.
-  3. Lane destination words painted on the asphalt in each lane, HK style (WORK 作品, NOTES 筆記, CV 履歷, ABOUT 關於).
-  4. Overhead gantry: one green panel per lane, English over Chinese, a down arrow over each lane; the through lane reads "Continue · Central 中環".
-  5. Lane split: the four left lanes peel off one after another; the through lane carries on, and the road narrows back for the next loop.
-- **Controls:** A / D (or ← →) change lane. Clicking a panel on the gantry steers into that lane. On phones, tap a panel.
+  3. Lane destination words painted on the asphalt where the real road has them, HK style.
+  4. Overhead gantry: one green panel per lane, English over Chinese, a down arrow over each lane, the route shield on the mainline panel.
+  5. Exit split: the exit lanes peel off one after another as slip roads; the mainline carries on, and the road narrows back for the next loop.
+- **Controls:** A / D (or ← →) change lane within the mainline.
 - The cluster TFT shows "Gantry in 300 m" and the lane you're in.
 
-**Parked windscreen panel**
+**Pulled over: the HUD**
 
-- The car stops, the gear goes to P, wipers pause, rain and neon keep moving outside.
-- The page appears as a head-up display projected on the windscreen: a Lexus-style HUD (as on the 2018 NX, RC and LS) added to my CT200h as the one custom feature; the real car never had one. It is real HTML (crisp, selectable, searchable) with a soft luminous look and a dark tint behind the text so it meets contrast standards. The CT200h's physical buttons and big centre panel stay exactly as they are.
-- Each page has its own URL (`/work`, `/notes/...`), so links and back/forward work. Opening a URL directly starts the visitor already parked there.
+- P or Space pulls over at the next lay-by: the car stops, the gear goes to P, wipers pause, rain and neon keep moving outside.
+- The HUD is a head-up display projected on the windscreen: a Lexus-style HUD (as on the 2018 NX, RC and LS) added to my CT200h as the one custom feature; the real car never had one. It shows the About this drive dialog as real HTML (crisp, selectable, searchable) with a soft luminous look and a dark tint behind the text so it meets contrast standards. The CT200h's physical buttons and big centre panel stay exactly as they are.
 
-**Sun visor pouch (always available):** no web header. The driver's sun visor is half down, with paper corners sticking out of its pouch:
+**Sun visor pouch (always available):** no web header. The driver's sun visor is half down, with three things in its pouch:
 
-| Paper in the visor | Page |
+| In the visor | What it does |
 | --- | --- |
-| Folded HK road map | Work 作品 |
-| Notebook page | Notes 筆記 |
-| Printed CV corner | CV 履歷 |
-| Polaroid photo | About 關於 |
-| Name card | Contact |
+| Octopus card | Decoration |
+| Car park ticket | Decoration |
+| A small card | Opens About this drive |
 
-Hover slides a paper out a little and shows its label; click pulls it out and opens the page with a 1-second quick exit. Each paper is a real link, so keyboard and screen readers work. An Octopus card and a parking ticket sit in the pouch as decoration.
+Hover slides the card out a little and shows its label; click opens the dialog. The card is a real button, so keyboard and screen readers work.
 
 ## Phone music player
 
@@ -387,33 +382,20 @@ A phone in a vent mount plays a lo-fi playlist. Its screen is a now-playing view
 **Music**
 
 - 8–12 royalty-free lo-fi tracks, about 30–40 minutes in total, streamed (not preloaded) as 128 kbps AAC/Opus.
-- Every track's licence and credit is stored with the track and listed on the About page. Check each licence allows use on a personal website before adding it.
+- Every track's licence and credit is stored with the track and listed in the About this drive dialog. Check each licence allows use on this site before adding it.
 - Playlist order persists between visits; position resets.
 
-## Pages & content model
+## About this drive
 
-Every page is a normal Astro page rendered into the windscreen panel, with its content edited in Keystatic. Content changes never touch the 3D code.
+The one piece of HTML content, opened from the visor card as a dialog on the HUD (and as plain HTML in Simple view and without JavaScript):
 
-| Page | URL | Panel content | Keystatic |
-| --- | --- | --- | --- |
-| Home | `/` | No panel: the drive, plus a one-line intro on the windscreen (name, role) | Site settings singleton |
-| Work 作品 | `/work`, `/work/[slug]` | Project grid; each case study is a scrolling panel | `projects` collection |
-| Notes 筆記 | `/notes`, `/notes/[slug]` | List of posts; post body in the panel | `posts` collection |
-| CV 履歷 | `/cv` | Roles, skills, education, PDF download | `cv` singleton (new) |
-| About 關於 | `/about` | Bio, photo, the story of the car, music credits | `about` singleton (new) |
-| Contact | name card in the visor | Email, GitHub, LinkedIn (no form in v1) | Site settings |
-
-**Fields to add to Keystatic**
-
-- `projects`: cover image, role, year, links (live, repo), outcome metrics, featured flag, which gantry exit it appears on.
-- `cv`: roles (company, title, dates, bullets), skills (grouped), education, PDF file.
-- `site`: name, role line, social links, music playlist (title, artist, file, artwork, licence).
-
-**Every page also works without the car:** the same URL renders a plain, accessible HTML version for search engines, screen readers and lite mode.
+- What it is, in a line or two, and that it's made by c45p4r.
+- The controls (keyboard, pointer and touch).
+- Credits: music, fonts and every asset in `CREDITS.md`, with licences (CC BY needs visible credit).
 
 ## Responsive, performance & accessibility
 
-The content must be readable within 2 seconds on any device; the 3D drive is a layer that loads after it.
+The first frame (the poster) must show within 2 seconds on any device; the 3D drive is a layer that loads after it.
 
 **Devices**
 
@@ -421,8 +403,8 @@ The content must be readable within 2 seconds on any device; the 3D drive is a l
 | --- | --- |
 | Desktop (≥ 1024 px) | Full experience, WASD, wide windscreen |
 | Tablet / small laptop | Same, lower render resolution |
-| Phone (portrait) | Wider field of view so all five gantry panels fit on screen; footer shows only cluster + phone; tap the visor to flip it down and show the papers; autopilot only, tap a gantry lane to exit; panels go full-screen |
-| No WebGL, slow device, or reduced motion | Lite mode: a still night frame of the cabin with the visor links and normal pages |
+| Phone (portrait) | Wider field of view so the gantry fits on screen; footer shows only cluster + phone; tap the visor for the About card; autopilot only; the dialog goes full-screen |
+| No WebGL, slow device, or reduced motion | Lite mode: a still night frame of the cabin with the About this drive card |
 
 **Performance budgets**
 
@@ -436,9 +418,9 @@ The content must be readable within 2 seconds on any device; the 3D drive is a l
 
 **Accessibility**
 
-- All navigation works by keyboard and screen reader through the visor links and the HTML panels; the 3D canvas is decorative (`aria-hidden`).
-- `prefers-reduced-motion` starts in lite mode; a header toggle switches modes any time.
-- Panels are real dialogs with focus management; Esc closes them.
+- Every control works by keyboard and screen reader: Skip intro, Simple view, Sound and the About this drive card. The 3D canvas is decorative (`aria-hidden`).
+- `prefers-reduced-motion` starts in lite mode; the Simple view toggle switches modes any time.
+- The dialog is a real dialog with focus management; Esc closes it.
 - Text contrast meets WCAG AA on the glass panels (dark tint behind text).
 - Sound is opt-in and always mutable.
 
@@ -469,7 +451,7 @@ The goal is near-photoreal at 60 fps on a good laptop, and still convincing at 3
 | Ultra | Desktop GPU | Full resolution, SSR reflections, more lights, denser traffic | 60 fps |
 | High | Recent laptop, Apple silicon | 0.85× resolution, SSR at half resolution | 60 fps |
 | Medium | Mid-range phone, older laptop | Probe reflections, fewer neon lights, sparser props, 0.7× resolution | 30–60 fps |
-| Lite | Weak device, no WebGL, reduced motion | Still image of the cabin + normal pages | Instant |
+| Lite | Weak device, no WebGL, reduced motion | Still image of the cabin + the About card | Instant |
 
 If frame time stays over budget for 3 seconds, the scene drops one tier quietly; it never drops below Medium without asking.
 
@@ -505,17 +487,17 @@ Voxel-based GI (VXGI) exists in three.js too; test it in phase 1.5, adopt only i
 
 ## Tech architecture
 
-The existing repo stays: Astro + Keystatic on Cloudflare Workers. The drive is one React Three Fiber island that persists across page changes, so navigating never reloads the 3D scene.
+Astro on Cloudflare Workers. The drive is one React Three Fiber island that persists, so nothing ever reloads the 3D scene.
 
-&#91;embedded content: architecture · HTML pages over one persistent 3D canvas\]
+&#91;embedded content: architecture · HTML over one persistent 3D canvas\]
 
 **Key decisions**
 
 | Decision | Choice | Why |
 | --- | --- | --- |
 | 3D library | Three.js WebGPURenderer (automatic WebGL 2 fallback) via React Three Fiber + drei; TSL node materials and post-processing | Familiar React model; mature helpers for glTF, KTX2, bloom |
-| Keeping the scene alive | Astro view transitions with `transition:persist` on the canvas island | Pages change, the car keeps driving |
-| Page ↔ scene link | A tiny shared store (nanostores) | A visor click sets `page`; the scene plays the exit and parks |
+| Keeping the scene alive | Astro view transitions with `transition:persist` on the canvas island | The HUD dialog opens over the drive without reloading it |
+| HTML ↔ scene link | A tiny shared store (nanostores) | The visor card, Sound and Simple view share state with the scene |
 | Car model | Modelled in Blender from reference photos, exported to glTF with Draco/meshopt + KTX2 | Small files, fast load |
 | Gauges and screens | Canvas textures drawn live (speed, TFT, nav map, clock) | Real data, crisp text |
 | Road | Spline-based chunks per section, instanced buildings and lamps | Infinite and cheap to render |
@@ -535,11 +517,11 @@ Goal: the best result in the fewest rounds. Claude gets the right tools, can see
 | --- | --- | --- |
 | Blender ([MCP for Blender](https://github.com/ahujasid/blender-mcp)) | Claude models the CT200h cabin, the city kit and the gantries in a live Blender session, takes viewport screenshots, and pulls CC0 materials and HDRIs from Poly Haven | `claude mcp add blender uvx mcp-for-blender` + the Blender add-on. It runs Python inside Blender, so keep it to this project |
 | Playwright ([Microsoft](https://playwright.dev/mcp/introduction)) | A real browser: Claude opens the preview, captures fixed camera frames, reads the console and checks frame rate before handing over | `claude mcp add playwright -- npx @playwright/mcp@latest` |
-| GitHub + Cloudflare | Already connected: pushes to `main` deploy c45p4r.dev; branches give preview URLs | Done |
+| GitHub + Cloudflare | Already connected: pushes to `main` deploy to production (c45p4r.dev today, c45p4r.dev/hk-night-drive later); branches give preview URLs | Done |
 
 **Skills**
 
-- **frontend-design** (built in): visual direction and typography for the HUD, visor papers and Simple view.
+- **frontend-design** (built in): visual direction and typography for the HUD dialog, visor card and Simple view.
 - **A project skill + CLAUDE.md written from this brief** (most important for fewer rounds): the non-negotiables in one place: no humans ever, RHD driver's-eye camera spec, HK sign and marking rules, five traffic models, quality tiers and budgets, accessibility controls, file and folder conventions. Every session reads it first.
 - **A Three.js / R3F skill** only after reading it: community skills run with your permissions.
 
@@ -550,7 +532,7 @@ Goal: the best result in the fewest rounds. Claude gets the right tools, can see
 | 3D | `three` (WebGPURenderer + TSL), `@react-three/fiber`, `@react-three/drei` |
 | Post-processing | three's TSL post-processing pipeline (the classic EffectComposer doesn't work with WebGPURenderer) |
 | Camera shots, intro, transitions | GSAP timelines (now free, all plugins: [Webflow](https://webflow.com/blog/gsap-becomes-free)) |
-| State between pages and scene | nanostores |
+| State between the HTML and the scene | nanostores |
 | Audio | Web Audio API (speed-driven engine / wind / tyre mix, ducking) |
 | Asset pipeline | `@gltf-transform/cli`: Draco or meshopt geometry, KTX2 textures, size reports per file |
 | Live tuning (dev only) | Leva panel: fog, bloom, grade, rain, bump size, traffic density, all saved to a config file |
@@ -569,10 +551,10 @@ Goal: the best result in the fewest rounds. Claude gets the right tools, can see
 | Rain on glass, wet road, neon flicker shaders | Adapt open-licensed shader examples | Many Shadertoy shaders are non-commercial: check each |
 | HDRIs, PBR textures, some props | Poly Haven, ambientCG | CC0 |
 | Buildings in Blender | Building Tools add-on, geometry-node building generators, then HK details by hand | Open source (GPL add-on; output is yours) |
-| Vehicles | Sketchfab models filtered to CC0 / CC-BY, cleaned and de-badged in Blender | Credit CC-BY on the About page |
+| Vehicles | Sketchfab models filtered to CC0 / CC-BY, cleaned and de-badged in Blender | Credit CC-BY in the About this drive dialog |
 | Sounds (engine, wind, tyres, rain, wipers) | Freesound CC0 / CC-BY, plus your own recordings if possible | Credit CC-BY |
 
-Keep a `CREDITS.md` with every asset, its source and licence; the About page lists them.
+Keep a `CREDITS.md` with every asset, its source and licence; the About this drive dialog lists them.
 
 **Reference pack in the repo (`/docs/refs`)**
 
@@ -586,7 +568,7 @@ Keep a `CREDITS.md` with every asset, its source and licence; the About page lis
 
 1. **Plan**: Claude restates the phase's goal and acceptance checks from this brief before coding.
 2. **Build**: in small commits on a phase branch.
-3. **Self-check with golden frames**: Playwright captures the same five frames every time (intro 35° approach, cabin at START, cruising with gantry ahead, lane split, parked HUD) on Ultra and Medium tiers, plus a frame-time log. Claude compares them with the mockups and reference photos, fixes what's off, then repeats once.
+3. **Self-check with golden frames**: Playwright captures the same five frames every time (intro 35° approach, cabin at START, cruising with gantry ahead, lane change, pulled over at a lay-by) on Ultra and Medium tiers, plus a frame-time log. Claude compares them with the mockups and reference photos, fixes what's off, then repeats once.
 4. **Hand over**: preview URL + the five frames + perf numbers + a list of tunables. You tweak in the Leva panel, Claude commits the values.
 5. **Merge** to `main` when the phase gate passes.
 
@@ -596,30 +578,26 @@ Keep a `CREDITS.md` with every asset, its source and licence; the About page lis
 
 ## Build phases & handoff
 
-Build the experience in playable slices: every phase ends with something deployed to c45p4r.dev that works end to end.
+Build the experience in playable slices: every phase ends with something deployed that works end to end.
 
 1. **Design (now).** This brief, mockups of the key moments, reference photos of the car. *Gate: brief and mockups approved.*
-2. **Greybox drive.** Persistent R3F canvas, grey box road that never ends, driver camera, autopilot + WASD lanes, gantry → park → HTML panel, header nav, lite mode. *Gate: reach every page by driving and by header, 60 fps on a laptop.*
+2. **Greybox drive.** Persistent R3F canvas, grey box road that never ends, driver camera, autopilot + WASD lanes, gantry, lite mode. *Gate: an endless drive with lanes and the gantry, 60 fps on a laptop.*
 3. **The car.** CT200h interior model, live speedo/TFT/nav map/clock, drive mode dial, car park intro and start-up sequence, every centre panel control working, phone player with music. *Gate: the cabin feels like my car in a side-by-side with photos.*
 4. **The city.** The Island Eastern Corridor loop: road tiles, lane split, repeating signs and gantries, harbour panorama, city kit on the left, traffic, rain, neon, bloom. *Gate: performance budgets met on a mid-range phone.*
-5. **Content and polish.** Keystatic schemas, real projects/CV/notes, mobile layout, accessibility pass, SEO, Keystatic GitHub mode behind Access. *Gate: launch.*
-6. **v1.1: AI co-pilot.** An "ask the co-pilot" chat on the nav screen, answering from my case studies (RAG on Workers AI + Vectorize).
+5. **Polish.** Mobile layout, accessibility pass, SEO, and the move to c45p4r.dev/hk-night-drive. *Gate: launch.*
 
 **Handoff checklist for the build session**
 
 - [ ] This brief and the approved mockups
 - [ ] CT200h reference photos (and the facelift year)
-- [ ] Repo access: C45p4r/c45p4r.dev, deploys from `main`
+- [ ] Repo access: C45p4r/hk-night-drive, deploys from `main`
 - [ ] Playlist files and licences
-- [ ] Content for at least 3 projects and the CV
 - [ ] Ask the build session to work phase by phase, deploying a preview branch at each gate
 
 ## Open questions
 
 - [ ] Did my car have the Naguri aluminium trim, or the standard alloy-look trim?
 - [ ] Which car park should the intro recreate (a real one I used, or a generic HK one)?
-- [ ] Is a fifth page needed (e.g. Lab / Playground for the learning hub)? It would need a sixth paper in the visor.
-- [ ] One-line intro for the windscreen: name + role.
 - [ ] Commission the car model, or model it myself in Blender?
 - [ ] Reference photos: centre panel straight-on, cluster at night in each mode, the phone mount.
 
