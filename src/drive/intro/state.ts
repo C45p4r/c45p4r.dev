@@ -56,8 +56,15 @@ export const introOwnsDrive = () => {
   return s !== 'off' && s !== 'join';
 };
 
-/** The road, the city and the rain are out of sight (the car park is showing). */
-export const introHidesRoad = introOwnsDrive;
+/**
+ * The road, the city and the rain are out of sight (the car park is showing). Not under
+ * the title card, which is opaque: drawing them there compiles their shaders, so the road
+ * doesn't stall the frame when it first comes into view at the join.
+ */
+export const introHidesRoad = () => {
+  const s = $intro.get();
+  return s !== 'off' && s !== 'join' && s !== 'title';
+};
 
 /** The cockpit's controls don't answer the pointer while walking up or sitting in. */
 export const introBlocksCockpit = () => {
