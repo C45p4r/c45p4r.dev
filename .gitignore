@@ -20,3 +20,6 @@ playwright-report/
 # Blender working files (the cabin is built by scripts/blender; the .blend is a local convenience)
 *.blend
 *.blend1
+
+# Python bytecode from the Blender scripts
+__pycache__/
