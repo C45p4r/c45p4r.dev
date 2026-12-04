@@ -88,6 +88,15 @@ The full 2D trace (every vent slat, button and trim line in photo pixels) is in 
   - Red insert band.
   - Armrest with the window switch bank.
 
+## Cabin model (Blender, from M3)
+
+The cabin the drive loads is `public/models/cabin.glb`, built by scripts in `scripts/blender/` through the Blender MCP. The blockout (`?cabin=blockout`) stays as the fallback and the reference.
+- **One script per part group:** `wheel.py`, `dash.py`, `right.py`, `console.py`, `door.py`, `overhead.py`, `column.py`. Each one clears its own collection under "cabin", rebuilds it and hides the blockout parts it replaces. Shared helpers are in `lib.py` (eye ↔ Blender axes, `at(px, py, depth)`, materials, `make`) and `shapes.py` (frames, slabs, draped surfaces, sweeps).
+- **Traced on the photo:** most surfaces are photo-pixel outlines dropped along the eye's rays onto planes or blended plane depths (`draped`, `Frame.traced`). They match T_12831 by construction. Neighbouring outlines should overlap a few pixels, with the rear one tucked under, so no gap opens when `eyeLift` moves the eye.
+- **Names:** a control the code will drive gets `part="name"`, and parts that move together share a `group` (the wheel, the visor, the door mirror). Everything else joins one static mesh. Material slots carry the drive's material keys (`materials.ts`), which `CabinModel` swaps in by name.
+- **Code-built on purpose:** the live cluster screen and the visor papers (they carry the HTML links).
+- **Loop:** run a part script in Blender (reload `lib` and `shapes` first). Then `render_check.py` (`RENDER_CAMERA` Photo or Golden) and `python3 scripts/blender/overlay.py <png> 0.5` to compare with the photo. Then `export_cabin.py`, then `node scripts/optimize-cabin.mjs`. Renders go to `test-results/blender/`; never commit them, since the overlays contain the editorial photo.
+
 ## Road (Island Eastern Corridor, westbound)
 
 - Elevated expressway. Traffic keeps left. Four page lanes plus the through lane on the far right, where autopilot cruises.
